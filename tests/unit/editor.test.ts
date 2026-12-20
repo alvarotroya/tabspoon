@@ -283,11 +283,18 @@ describe('editor setup', () => {
     expect(Decoration.none.size).toBe(0);
   });
 
-  it('shows invisible characters in titles', async () => {
+  it.each([
+    ['U+200B', '\u200b'], ['U+200C', '\u200c'], ['U+200D', '\u200d'],
+    ['U+200E', '\u200e'], ['U+200F', '\u200f'], ['U+202A', '\u202a'],
+    ['U+202B', '\u202b'], ['U+202C', '\u202c'], ['U+202D', '\u202d'],
+    ['U+202E', '\u202e'], ['U+2060', '\u2060'], ['U+2066', '\u2066'],
+    ['U+2067', '\u2067'], ['U+2068', '\u2068'], ['U+2069', '\u2069'],
+    ['U+FEFF', '\ufeff'],
+  ])('shows %s in titles', async (_name, character) => {
     const { makeState } = await import('../../src/editor/setup');
     const app = { numbers: 'off', active: 'tabs' } as never;
-    view = new EditorView({ parent: document.body, state: makeState(app, 'A\u200bB\u202eC', 0, []) });
-    expect(document.querySelectorAll('.cm-specialChar').length).toBeGreaterThan(0);
+    view = new EditorView({ parent: document.body, state: makeState(app, `A${character}B`, 0, []) });
+    expect(view.dom.querySelectorAll('.cm-specialChar')).toHaveLength(1);
   });
 });
 

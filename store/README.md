@@ -11,7 +11,7 @@ Tabspoon
 
 CWS (132 characters max) and AMO (250 max):
 
-Edit your tabs as a text buffer with Vim keys: delete, move, group and open tabs, then :w to apply.
+oil.nvim for tabs and bookmarks. Vim motions in, :w out.
 
 ## Description
 

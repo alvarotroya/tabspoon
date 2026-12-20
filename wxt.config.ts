@@ -48,7 +48,7 @@ export default defineConfig({
     const firefox = browser === 'firefox';
     return {
       name: 'Tabspoon',
-      description: 'Edit your tabs as a text buffer with Vim keys, then write to apply.',
+      description: 'oil.nvim for tabs and bookmarks. Vim motions in, :w out.',
       // `favicon` is Chrome's favicon service; Firefox has none and shows the tab's own icon.
       permissions: ['tabs', 'tabGroups', ...(firefox ? [] : (['favicon'] as const)), 'storage', ...(requiredBookmarks ? (['bookmarks'] as const) : [])],
       // Asked for the first time the bookmark buffer opens (:e bookmarks), so installing and
