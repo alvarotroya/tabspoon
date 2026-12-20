@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.3](https://github.com/alvarotroya/tabspoon/compare/v0.3.2...v0.3.3) (2026-12-20)
+
+
+### Bug Fixes
+
+* **editor:** restore keyboard controls in dialogs ([#68](https://github.com/alvarotroya/tabspoon/issues/68)) ([ab23e29](https://github.com/alvarotroya/tabspoon/commit/ab23e292bbbc41add37ae838f716d23465a4a5e3))
+* **editor:** show invisible characters in page titles ([#69](https://github.com/alvarotroya/tabspoon/issues/69)) ([989914b](https://github.com/alvarotroya/tabspoon/commit/989914b477f22d7f78dcc254e0bbfab6e923193f))
+* **editor:** show more invisible characters in page titles ([#76](https://github.com/alvarotroya/tabspoon/issues/76)) ([3ad0f04](https://github.com/alvarotroya/tabspoon/commit/3ad0f04328cea2381f7fa5e9f2ca60daf73f82fd))
+
 ## [0.3.2](https://github.com/alvarotroya/tabspoon/compare/v0.3.1...v0.3.2) (2026-12-19)
 
 
