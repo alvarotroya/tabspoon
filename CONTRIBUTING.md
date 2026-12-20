@@ -37,7 +37,7 @@ Run these before opening a pull request. CI runs all of them.
 | Command | What it checks |
 |---|---|
 | `pnpm typecheck` | TypeScript, in strict mode with `noUncheckedIndexedAccess` |
-| `pnpm lint` | Biome lint, failing on warnings. The formatter is off; keep the style of the surrounding code |
+| `pnpm lint` | Biome lint and formatting checks, failing on warnings. Run `pnpm format` to format files |
 | `pnpm lint:firefox` | `web-ext lint` on the Firefox build, failing on warnings |
 | `pnpm test` | Unit tests (Vitest, jsdom), including property tests (fast-check) and the golden cases in `tests/unit/golden/` |
 | `pnpm test:coverage` | The same with coverage; CI fails it below 95% for `src/core` |
