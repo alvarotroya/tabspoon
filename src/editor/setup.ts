@@ -95,7 +95,7 @@ export function makeState(app: EditorApp, text: string, cursor: number, own: Ext
       EditorState.tabSize.of(4),
       drawSelection(),
       highlightActiveLine(),
-      highlightSpecialChars({ addSpecialChars: /[\u200c\u200d\u202a-\u202c\u2060\u2068]/ }),
+      highlightSpecialChars({ addSpecialChars: /\u200c|\u200d|[\u202a-\u202c\u2060\u2068]/ }),
       Prec.highest(keymap.of([{ key: 'Tab', run: (v) => (getCM(v)?.state.vim?.insertMode ? insertTab(v) : false) }])),
       keymap.of([...defaultKeymap, ...historyKeymap]),
       EditorView.contentAttributes.of({ spellcheck: 'false', autocapitalize: 'off' }),
