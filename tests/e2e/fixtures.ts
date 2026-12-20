@@ -1,6 +1,17 @@
 import { test as base, type BrowserContext, type Page, type Worker } from '@playwright/test';
 import { createServer, type Server } from 'node:http';
-import { bufferLines, chromiumDriver, editorReady, firefoxDriver, launchChromium, typeKeys, windowLayout, type BrowserName, type Build, type Driver } from './driver';
+import {
+  bufferLines,
+  chromiumDriver,
+  editorReady,
+  firefoxDriver,
+  launchChromium,
+  typeKeys,
+  windowLayout,
+  type BrowserName,
+  type Build,
+  type Driver,
+} from './driver';
 
 interface Fixtures {
   context: BrowserContext;

@@ -37,7 +37,11 @@ const TABS: SeedTab[] = [
   { title: 'oil.nvim', url: 'https://github.com/stevearc/oil.nvim', group: 'Research' },
   { title: 'Vim help: motion.txt', url: 'https://vimhelp.org/motion.txt.html', group: 'Research' },
   { title: 'CodeMirror Reference Manual', url: 'https://codemirror.net/docs/ref/', group: 'Research' },
-  { title: 'chrome.tabGroups API', url: 'https://developer.chrome.com/docs/extensions/reference/api/tabGroups', group: 'Research' },
+  {
+    title: 'chrome.tabGroups API',
+    url: 'https://developer.chrome.com/docs/extensions/reference/api/tabGroups',
+    group: 'Research',
+  },
   { title: 'Practical Vim, chapter 5', url: 'https://reading.example.com/practical-vim/5', group: 'Reading' },
   { title: 'The Unix philosophy', url: 'https://reading.example.com/unix-philosophy', group: 'Reading' },
   { title: 'Release notes', url: 'https://example.com/releases?utm_source=newsletter&utm_medium=email' },
@@ -84,7 +88,9 @@ async function launch(videoDir?: string): Promise<{ context: BrowserContext; sw:
     args: [`--disable-extensions-except=${extensionPath}`, `--load-extension=${extensionPath}`],
     ...(videoDir ? { recordVideo: { dir: videoDir, size } } : {}),
   });
-  await context.route(/^https:\/\//, (route) => route.fulfill({ contentType: 'text/html', body: fakePage(route.request().url()) }));
+  await context.route(/^https:\/\//, (route) =>
+    route.fulfill({ contentType: 'text/html', body: fakePage(route.request().url()) }),
+  );
   let [sw] = context.serviceWorkers();
   sw ??= await context.waitForEvent('serviceworker');
   await sw.evaluate(() => chrome.storage.local.set({ settings: { seenHelp: true, theme: 'gruvbox' } }));
@@ -173,7 +179,9 @@ async function type(page: Page, keys: string, label = keys, pause = 110) {
 
 /** Moves the cursor to the first line that contains `text`. */
 async function goTo(page: Page, text: string) {
-  const index = await page.locator('.cm-line').evaluateAll((els, t) => els.findIndex((el) => el.textContent?.includes(t)), text);
+  const index = await page
+    .locator('.cm-line')
+    .evaluateAll((els, t) => els.findIndex((el) => el.textContent?.includes(t)), text);
   if (index < 0) throw new Error(`No line with "${text}"`);
   await page.keyboard.type('gg', { delay: 20 });
   if (index > 0) await page.keyboard.type(`${index}j`, { delay: 20 });
@@ -264,10 +272,26 @@ async function recordDemo() {
   const gif = path.join(media, 'demo.gif');
   const palette = path.join(dir, 'palette.png');
   const filters = 'fps=10,scale=900:-1:flags=lanczos';
-  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', webm, '-vf', `${filters},palettegen=max_colors=64:stats_mode=diff`, palette]);
   execFileSync('ffmpeg', [
-    '-y', '-loglevel', 'error', '-i', webm, '-i', palette,
-    '-lavfi', `${filters}[x];[x][1:v]paletteuse=dither=none:diff_mode=rectangle`,
+    '-y',
+    '-loglevel',
+    'error',
+    '-i',
+    webm,
+    '-vf',
+    `${filters},palettegen=max_colors=64:stats_mode=diff`,
+    palette,
+  ]);
+  execFileSync('ffmpeg', [
+    '-y',
+    '-loglevel',
+    'error',
+    '-i',
+    webm,
+    '-i',
+    palette,
+    '-lavfi',
+    `${filters}[x];[x][1:v]paletteuse=dither=none:diff_mode=rectangle`,
     gif,
   ]);
   console.log(`demo.gif: ${(statSync(gif).size / 1e6).toFixed(2)} MB`);

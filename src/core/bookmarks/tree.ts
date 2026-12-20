@@ -23,7 +23,10 @@ export function findNode(root: BookmarkNode, id: string): BookmarkNode | undefin
  * each folder's path, case-insensitively. The shortest match wins.
  */
 export function findFolder(root: BookmarkNode, path: string): BookmarkNode | undefined {
-  const want = path.split('/').map((s) => s.trim().toLowerCase()).filter(Boolean);
+  const want = path
+    .split('/')
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean);
   if (want.length === 0) return undefined;
   let best: { node: BookmarkNode; depth: number } | undefined;
   const walk = (node: BookmarkNode, names: string[]) => {

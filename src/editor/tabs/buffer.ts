@@ -88,7 +88,8 @@ function setView(app: EditorApp, next: View) {
   const from = bufferView(app);
   app.chosenView = next;
   app.rendered = render(app.base, viewOptions(next));
-  if (next !== from) rewrite(app, (lines) => ({ lines: switchView(lines, app.rendered, from, next, TAB_LINES), message: '' }));
+  if (next !== from)
+    rewrite(app, (lines) => ({ lines: switchView(lines, app.rendered, from, next, TAB_LINES), message: '' }));
   app.view.dispatch({ effects: setContext.of(context(app)) });
   updateBar(app);
   showMessage(app, VIEW_MESSAGES[next]);

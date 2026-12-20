@@ -1,4 +1,4 @@
-@import '../../src/styles/themes.css';
+@import "../../src/styles/themes.css";
 
 * {
   box-sizing: border-box;
@@ -207,7 +207,7 @@ kbd {
 }
 
 .tb-hint + .tb-hint::before {
-  content: ' · ';
+  content: " · ";
 }
 
 /* The popup window is 760px wide: keep :w and g?, drop the rest. */
@@ -269,13 +269,17 @@ kbd {
 
 /* A pushpin drawn in the theme's muted colour; the emoji ignored the theme. */
 .tb-pin::before {
-  content: '';
+  content: "";
   display: block;
   width: 9px;
   height: 9px;
   background: var(--tb-muted);
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M2.5 0h5v1.2l-1 .8v2.5L8 6v1H5.6v3H4.4V7H2V6l1.5-1.5V2l-1-.8z'/%3E%3C/svg%3E") center / contain no-repeat;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M2.5 0h5v1.2l-1 .8v2.5L8 6v1H5.6v3H4.4V7H2V6l1.5-1.5V2l-1-.8z'/%3E%3C/svg%3E") center / contain no-repeat;
+  -webkit-mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M2.5 0h5v1.2l-1 .8v2.5L8 6v1H5.6v3H4.4V7H2V6l1.5-1.5V2l-1-.8z'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M2.5 0h5v1.2l-1 .8v2.5L8 6v1H5.6v3H4.4V7H2V6l1.5-1.5V2l-1-.8z'/%3E%3C/svg%3E")
+    center / contain no-repeat;
 }
 
 .tb-dot {
@@ -390,19 +394,37 @@ kbd {
 }
 
 .tb-error-note::before {
-  content: 'E: ';
+  content: "E: ";
   font-weight: 700;
 }
 
-.tb-color-grey { background: #5f6368; }
-.tb-color-blue { background: #1a73e8; }
-.tb-color-red { background: #d93025; }
-.tb-color-yellow { background: #f9ab00; }
-.tb-color-green { background: #188038; }
-.tb-color-pink { background: #d01884; }
-.tb-color-purple { background: #a142f4; }
-.tb-color-cyan { background: #007b83; }
-.tb-color-orange { background: #fa903e; }
+.tb-color-grey {
+  background: #5f6368;
+}
+.tb-color-blue {
+  background: #1a73e8;
+}
+.tb-color-red {
+  background: #d93025;
+}
+.tb-color-yellow {
+  background: #f9ab00;
+}
+.tb-color-green {
+  background: #188038;
+}
+.tb-color-pink {
+  background: #d01884;
+}
+.tb-color-purple {
+  background: #a142f4;
+}
+.tb-color-cyan {
+  background: #007b83;
+}
+.tb-color-orange {
+  background: #fa903e;
+}
 
 /* Dialogs */
 .overlay {
@@ -519,8 +541,8 @@ kbd {
 }
 
 /* Help lists the bookmark keys only in the bookmark buffer, so it fits the popup. */
-#help[data-buffer='tabs'] .help-bookmarks,
-#help[data-buffer='bookmarks'] .help-tabs-only {
+#help[data-buffer="tabs"] .help-bookmarks,
+#help[data-buffer="bookmarks"] .help-tabs-only {
   display: none;
 }
 
@@ -581,14 +603,14 @@ html:not([data-theme]) body {
   font-size: 13px;
 }
 
-.tb-complete [role='option'] {
+.tb-complete [role="option"] {
   display: flex;
   gap: 16px;
   padding: 4px 12px;
   white-space: nowrap;
 }
 
-.tb-complete [aria-selected='true'] {
+.tb-complete [aria-selected="true"] {
   background: var(--tb-selection);
 }
 
@@ -603,7 +625,7 @@ html:not([data-theme]) body {
   color: var(--tb-muted);
 }
 
-.tb-complete [aria-selected='true'] .tb-complete-name {
+.tb-complete [aria-selected="true"] .tb-complete-name {
   color: var(--tb-accent);
   font-weight: 700;
 }

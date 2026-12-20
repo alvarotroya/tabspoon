@@ -42,7 +42,11 @@ test('first-run help keeps the popup open on blur and is marked seen once closed
   await setSettings(sw, { seenHelp: false });
   const page = await openPopup(context, sw);
   await expect(page.locator('#help')).toBeVisible();
-  const seen = () => sw.evaluate(async () => ((await chrome.storage.local.get('settings')).settings as { seenHelp?: boolean } | undefined)?.seenHelp);
+  const seen = () =>
+    sw.evaluate(
+      async () =>
+        ((await chrome.storage.local.get('settings')).settings as { seenHelp?: boolean } | undefined)?.seenHelp,
+    );
   expect(await seen()).toBe(false);
   // As if the user clicked another window while reading.
   await page.evaluate(() => {
@@ -78,4 +82,3 @@ test('help in the tab buffer leaves out the bookmark keys', async ({ context, sw
   await expect(page.locator('#help h3', { hasText: 'Bookmarks' })).toBeHidden();
   await expect(page.locator('#help .help-tabs-only')).toBeVisible();
 });
-

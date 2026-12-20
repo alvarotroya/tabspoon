@@ -8,7 +8,11 @@ import { anyModified, isModified } from './tabs/model';
 export function close(app: EditorApp, force = false): void {
   if (!force && anyModified(app)) {
     const { bookmarks } = app;
-    const which = isModified(app) ? (bookmarks.loaded && bookmarks.isModified() ? 'tabs and bookmarks' : 'tabs') : 'bookmarks';
+    const which = isModified(app)
+      ? bookmarks.loaded && bookmarks.isModified()
+        ? 'tabs and bookmarks'
+        : 'tabs'
+      : 'bookmarks';
     showMessage(app, `E37: No write since last change in ${which} (:wa writes both, add ! to discard)`, 'error');
     return;
   }
@@ -26,7 +30,8 @@ async function closeTab(app: EditorApp, goTo = app.fromTabId) {
 /** Enter on a bookmark: open it in a new tab, and close the editor unless something is unsaved. */
 export async function openBookmark(app: EditorApp, url: string) {
   const tab = await chrome.tabs.create({ windowId: app.windowId, url, active: true });
-  if (anyModified(app)) return showMessage(app, 'Opened in a new tab. The editor stays open: there are unsaved changes');
+  if (anyModified(app))
+    return showMessage(app, 'Opened in a new tab. The editor stays open: there are unsaved changes');
   app.closing = true;
   if (app.isPopup) {
     await chrome.windows.update(app.windowId, { focused: true });

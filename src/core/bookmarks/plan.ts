@@ -2,7 +2,15 @@ import { bookmarkIdOf } from '../ids';
 import { normalizeBookmarkUrl, normalizeUrl } from '../parse';
 import type { View } from '../render';
 import type { LineError } from '../types';
-import { NAMELESS_FOLDER, folderName, isNewFolder, parseBookmarkLine, readBookmarkLine, splitFields, type BookmarkLine } from './parse';
+import {
+  NAMELESS_FOLDER,
+  folderName,
+  isNewFolder,
+  parseBookmarkLine,
+  readBookmarkLine,
+  splitFields,
+  type BookmarkLine,
+} from './parse';
 import type { NodeInfo, RenderedBookmarks, TabLookup } from './types';
 
 type Ref = { id: string } | { key: string };
@@ -50,10 +58,14 @@ function newFields(
   if (l.id !== undefined) {
     const info = base.nodes.get(l.id)!;
     if (info.separator) return { line: l.line, message: 'A separator cannot be copied; move the line instead' };
-    if (info.folder) return folderName(l.text) || !info.title ? { title: folderName(l.text) } : { line: l.line, message: NAMELESS_FOLDER };
+    if (info.folder)
+      return folderName(l.text) || !info.title
+        ? { title: folderName(l.text) }
+        : { line: l.line, message: NAMELESS_FOLDER };
     const f = splitFields(l.text);
     if (f.url !== undefined) return { title: f.title, url: f.url };
-    if (normalizeUrl(f.title) && !/\s/.test(f.title) && f.title !== info.title) return { title: info.title, url: f.title };
+    if (normalizeUrl(f.title) && !/\s/.test(f.title) && f.title !== info.title)
+      return { title: info.title, url: f.title };
     return { title: f.title, url: info.url };
   }
   if (l.tabId !== undefined) {
@@ -64,7 +76,8 @@ function newFields(
     if (!tab) return { line: l.line, message: 'Unknown tab: put it with its URL (gd shows URLs in the tab buffer)' };
     return { title: f.title, url: tab.url };
   }
-  if (isNewFolder(l.text)) return folderName(l.text) ? { title: folderName(l.text) } : { line: l.line, message: NAMELESS_FOLDER };
+  if (isNewFolder(l.text))
+    return folderName(l.text) ? { title: folderName(l.text) } : { line: l.line, message: NAMELESS_FOLDER };
   const f = splitFields(l.text);
   if (f.url !== undefined) return { title: f.title, url: f.url };
   return { title: '', url: f.title };
@@ -78,12 +91,7 @@ function pathText(info: Pick<NodeInfo, 'path'>, name: string): string {
  * Compare the buffer with what was rendered and work out the bookmark API calls. Lines
  * outside the rendered scope are never touched.
  */
-export function planBookmarks(
-  base: RenderedBookmarks,
-  text: string,
-  view: View,
-  tabs?: TabLookup,
-): BookmarkPlanResult {
+export function planBookmarks(base: RenderedBookmarks, text: string, view: View, tabs?: TabLookup): BookmarkPlanResult {
   const errors: LineError[] = [];
   const creates: BookmarkCreate[] = [];
   const updates: BookmarkPlan['updates'] = [];
@@ -149,7 +157,10 @@ export function planBookmarks(
       }
       errors.push({
         line: i,
-        message: stack.length === 0 ? 'No top folder above this line' : 'Indented under a bookmark or more than one level. Only folders (lines ending in /) hold other lines',
+        message:
+          stack.length === 0
+            ? 'No top folder above this line'
+            : 'Indented under a bookmark or more than one level. Only folders (lines ending in /) hold other lines',
       });
       continue;
     }
@@ -184,7 +195,14 @@ export function planBookmarks(
         // Its contents are still read, so that only this line is reported.
         if (existing.folder) {
           const ref = { id: existing.id };
-          stack.push({ key: addFolder(ref), ref, managed: false, name: existing.title, path: [...parent.path, existing.title], line: i });
+          stack.push({
+            key: addFolder(ref),
+            ref,
+            managed: false,
+            name: existing.title,
+            path: [...parent.path, existing.title],
+            line: i,
+          });
         }
         continue;
       }
@@ -198,9 +216,13 @@ export function planBookmarks(
       if (existing.syncing && (read.title !== undefined || read.url !== undefined)) syncing = true;
       if (read.title !== undefined || read.url !== undefined) updates.push({ id: existing.id, ...read });
       if (read.title !== undefined) {
-        changes.push({ section: 'Rename', text: `~ ${existing.folder ? 'folder ' : ''}${existing.title} → ${read.title}` });
+        changes.push({
+          section: 'Rename',
+          text: `~ ${existing.folder ? 'folder ' : ''}${existing.title} → ${read.title}`,
+        });
       }
-      if (read.url !== undefined) changes.push({ section: 'Change URL', text: `~ ${name}: ${existing.url} → ${read.url}` });
+      if (read.url !== undefined)
+        changes.push({ section: 'Change URL', text: `~ ${name}: ${existing.url} → ${read.url}` });
       const parentId = 'id' in parent.ref ? parent.ref.id : `new:${parent.ref.key}`;
       if (existing.managed && parentId !== existing.parentId) {
         errors.push({ line: i, message: MANAGED_ERROR });
@@ -210,7 +232,10 @@ export function planBookmarks(
       lineOf.set(existing.id, i);
       if (parentId !== existing.parentId) {
         if (existing.syncing) syncing = true;
-        changes.push({ section: 'Move', text: `→ ${name}${isFolder ? '/' : ''}: ${existing.path.join('/')} → ${parent.path.join('/')}` });
+        changes.push({
+          section: 'Move',
+          text: `→ ${name}${isFolder ? '/' : ''}: ${existing.path.join('/')} → ${parent.path.join('/')}`,
+        });
       }
     } else {
       const fields = newFields(l, base, tabs);
@@ -241,13 +266,23 @@ export function planBookmarks(
 
     folders.get(parent.key)!.children.push(ref);
     if (isFolder) {
-      stack.push({ key: addFolder(ref), ref, managed: existing?.managed ?? false, name, path: [...parent.path, name], line: i });
+      stack.push({
+        key: addFolder(ref),
+        ref,
+        managed: existing?.managed ?? false,
+        name,
+        path: [...parent.path, name],
+        line: i,
+      });
     }
   }
 
   for (const id of base.top) {
     if (seen.has(id)) continue;
-    errors.push({ line: Math.max(raw.length - 1, 0), message: `${base.nodes.get(id)!.title} was deleted. ${TOP_ERROR}; u undoes` });
+    errors.push({
+      line: Math.max(raw.length - 1, 0),
+      message: `${base.nodes.get(id)!.title} was deleted. ${TOP_ERROR}; u undoes`,
+    });
   }
 
   // Deleted: rendered nodes that are no longer in the buffer.
@@ -284,7 +319,9 @@ export function planBookmarks(
   for (const n of deleted) {
     if (!n.folder) continue;
     const earlierSiblings = new Set(
-      [...base.nodes.values()].filter((s) => s.parentId === n.parentId && s.folder && s.index < n.index).map((s) => s.id),
+      [...base.nodes.values()]
+        .filter((s) => s.parentId === n.parentId && s.folder && s.index < n.index)
+        .map((s) => s.id),
     );
     for (const c of base.nodes.values()) {
       if (c.parentId !== n.id || !seen.has(c.id)) continue;
@@ -306,10 +343,15 @@ export function planBookmarks(
     const f = folders.get(k)!;
     if (!('id' in f.ref)) continue;
     const parentId = f.ref.id;
-    const now = f.children.filter((r): r is { id: string } => 'id' in r && base.nodes.get(r.id)?.parentId === parentId).map((r) => r.id);
+    const now = f.children
+      .filter((r): r is { id: string } => 'id' in r && base.nodes.get(r.id)?.parentId === parentId)
+      .map((r) => r.id);
     const before = [...now].sort((a, b) => base.nodes.get(a)!.index - base.nodes.get(b)!.index);
     if (now.some((id, i) => id !== before[i])) {
-      changes.push({ section: 'Move', text: `↕ reorder in ${pathText(base.nodes.get(parentId)!, base.nodes.get(parentId)!.title)}` });
+      changes.push({
+        section: 'Move',
+        text: `↕ reorder in ${pathText(base.nodes.get(parentId)!, base.nodes.get(parentId)!.title)}`,
+      });
     }
   }
 
@@ -319,7 +361,10 @@ export function planBookmarks(
     const info = base.nodes.get(id)!;
     return n + (info.folder ? (removedWith.get(id) ?? 0) : info.separator ? 0 : 1);
   }, 0);
-  if (removedCount > 0) warnings.push(`Deleting ${removedCount} bookmark${removedCount === 1 ? '' : 's'}. They are saved first; :undowrite puts them back`);
+  if (removedCount > 0)
+    warnings.push(
+      `Deleting ${removedCount} bookmark${removedCount === 1 ? '' : 's'}. They are saved first; :undowrite puts them back`,
+    );
 
   // Only folders whose children changed need moves.
   const changed = folderOrder

@@ -7,7 +7,11 @@ const lines = (page: Page) =>
   page.locator('.cm-line').evaluateAll((els) =>
     els.map((el) => {
       const copy = el.cloneNode(true) as HTMLElement;
-      copy.querySelectorAll('.tb-url, .tb-url-text, .tb-sep, .tb-dup, .tb-plus, .tb-icon, .tb-dot, .tb-error-note, .tb-warn-note, .tb-sign, .tb-ghost-title').forEach((w) => w.remove());
+      copy
+        .querySelectorAll(
+          '.tb-url, .tb-url-text, .tb-sep, .tb-dup, .tb-plus, .tb-icon, .tb-dot, .tb-error-note, .tb-warn-note, .tb-sign, .tb-ghost-title',
+        )
+        .forEach((w) => w.remove());
       return (copy.textContent ?? '').trim();
     }),
   );
@@ -17,7 +21,10 @@ async function storedSettings(sw: Worker): Promise<Settings> {
 }
 
 async function activate(sw: Worker, title: string) {
-  await sw.evaluate((t) => chrome.tabs.query({ title: t }).then(([tab]) => chrome.tabs.update(tab!.id!, { active: true })), title);
+  await sw.evaluate(
+    (t) => chrome.tabs.query({ title: t }).then(([tab]) => chrome.tabs.update(tab!.id!, { active: true })),
+    title,
+  );
 }
 
 async function write(page: Page) {
@@ -42,7 +49,9 @@ test.describe('tab mode', () => {
     const all = await tabs(sw);
     expect(all.at(-1)!.url).toContain('manager.html');
     // Pressed again from another tab: the same editor comes to the front.
-    await page.evaluate(() => chrome.tabs.query({ title: 'Beta' }).then(([t]) => chrome.tabs.update(t!.id!, { active: true })));
+    await page.evaluate(() =>
+      chrome.tabs.query({ title: 'Beta' }).then(([t]) => chrome.tabs.update(t!.id!, { active: true })),
+    );
     await sw.evaluate(async () => {
       const [t] = await chrome.tabs.query({ title: 'Beta' });
       await globalThis.openManager(t!.windowId);
@@ -58,7 +67,9 @@ test.describe('tab mode', () => {
     const closed = page.waitForEvent('close');
     await page.keyboard.press('q').catch(() => undefined);
     await closed;
-    await expect.poll(async () => (await sw.evaluate(() => chrome.tabs.query({ active: true })))[0]?.title).toBe('Alpha');
+    await expect
+      .poll(async () => (await sw.evaluate(() => chrome.tabs.query({ active: true })))[0]?.title)
+      .toBe('Alpha');
   });
 
   test('the shortcut in the editor closes it when nothing changed', async ({ context, sw, openTab }) => {
@@ -74,7 +85,10 @@ test.describe('tab mode', () => {
 });
 
 test.describe('commands', () => {
-  test(':sort sorts by title, :sort! reverses, a visual range sorts only those lines', async ({ openTab, openManager }) => {
+  test(':sort sorts by title, :sort! reverses, a visual range sorts only those lines', async ({
+    openTab,
+    openManager,
+  }) => {
     for (const t of ['delta', 'Bravo', 'alpha', 'Charlie']) await openTab(t);
     const page = await openManager();
     await keys(page, ':sort<CR>');
@@ -137,7 +151,9 @@ test.describe('look', () => {
     await setSettings(sw, { theme: 'nord', customCss: ':root { --tb-line-height: 3; }' });
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'nord');
     await expect
-      .poll(() => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--tb-line-height').trim()))
+      .poll(() =>
+        page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--tb-line-height').trim()),
+      )
       .toBe('3');
     expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(46, 52, 64)');
     // A plain :root rule in custom CSS beats the theme.
@@ -165,9 +181,7 @@ test.describe('look', () => {
     await page.getByLabel(/Only when tabs close/).check();
     await page.locator('input[name=viewTab][value=urls]').check();
     await page.locator('#css').fill(':root { --tb-max-width: 700px; }');
-    await expect
-      .poll(async () => (await storedSettings(sw)).customCss)
-      .toBe(':root { --tb-max-width: 700px; }');
+    await expect.poll(async () => (await storedSettings(sw)).customCss).toBe(':root { --tb-max-width: 700px; }');
     const stored = await sw.evaluate(async () => (await chrome.storage.local.get('settings')).settings);
     expect(stored).toMatchObject({
       theme: 'gruvbox',
@@ -180,7 +194,11 @@ test.describe('look', () => {
   });
 
   // #59: "Saved" showed only in the Custom CSS row, and the controls missed changes made in the editor.
-  test('the options page follows changes made in the editor and reports saves in view', async ({ context, sw, extensionId }) => {
+  test('the options page follows changes made in the editor and reports saves in view', async ({
+    context,
+    sw,
+    extensionId,
+  }) => {
     const page = await context.newPage();
     await page.goto(`chrome-extension://${extensionId}/options.html`);
     await expect(page.locator('input[name=viewTab][value=both]')).toBeChecked();
@@ -195,14 +213,15 @@ test.describe('look', () => {
   });
 });
 
-
 test.describe('URLs', () => {
   const buffer = (page: Page) =>
     page.locator('.cm-line').evaluateAll((els) =>
       els.map((el) => {
         const copy = el.cloneNode(true) as HTMLElement;
         copy.querySelectorAll('.tb-sep').forEach((w) => w.replaceWith('|'));
-        copy.querySelectorAll('.tb-dup, .tb-icon, .tb-dot, .tb-warn-note, .tb-sign, .tb-plus, .tb-url, .tb-ghost-title').forEach((w) => w.remove());
+        copy
+          .querySelectorAll('.tb-dup, .tb-icon, .tb-dot, .tb-warn-note, .tb-sign, .tb-plus, .tb-url, .tb-ghost-title')
+          .forEach((w) => w.remove());
         return (copy.textContent ?? '').trim();
       }),
     );
@@ -223,7 +242,12 @@ test.describe('URLs', () => {
     await expect.poll(() => layout(sw)).toEqual(['Gamma', 'Beta']);
   });
 
-  test('gd hides and shows URLs as one undoable edit, keeping edited ones', async ({ sw, site, openTab, openManager }) => {
+  test('gd hides and shows URLs as one undoable edit, keeping edited ones', async ({
+    sw,
+    site,
+    openTab,
+    openManager,
+  }) => {
     await openTab('Alpha');
     await openTab('Beta');
     const page = await openManager();
@@ -244,7 +268,12 @@ test.describe('URLs', () => {
     expect(await buffer(page)).toContain(`Beta|${site}/Delta`);
   });
 
-  test('gD shows only URLs: a substitution changes only URLs and :w loads them', async ({ sw, site, openTab, openManager }) => {
+  test('gD shows only URLs: a substitution changes only URLs and :w loads them', async ({
+    sw,
+    site,
+    openTab,
+    openManager,
+  }) => {
     await openTab('Alpha');
     await openTab('Beta');
     const page = await openManager();
@@ -271,7 +300,12 @@ test.describe('URLs', () => {
     expect(await buffer(page)).toContain(`Alpha|${site}/`);
   });
 
-  test('ciW at the end of a line replaces the URL, not the start of the next line', async ({ sw, site, openTab, openManager }) => {
+  test('ciW at the end of a line replaces the URL, not the start of the next line', async ({
+    sw,
+    site,
+    openTab,
+    openManager,
+  }) => {
     await openTab('Alpha');
     await openTab('Beta');
     await openTab('Gamma');
@@ -394,9 +428,11 @@ test.describe('protection', () => {
     await keys(page, 'gg/Beta<CR>dd:w');
     await page.keyboard.down('Enter');
     await expect(page.locator('#confirm')).toBeVisible();
-    await page.locator('#confirm').evaluate(() =>
-      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', repeat: true, bubbles: true })),
-    );
+    await page
+      .locator('#confirm')
+      .evaluate(() =>
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', repeat: true, bubbles: true })),
+      );
     await page.keyboard.up('Enter');
     await expect(page.locator('#confirm')).toBeVisible();
     await page.getByRole('button', { name: 'Cancel' }).click();

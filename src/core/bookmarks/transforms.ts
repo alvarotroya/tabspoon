@@ -30,8 +30,16 @@ function blockAt(lines: string[], i: number, nodes: Map<string, NodeInfo>, view:
   if (folder) return { start: i, end, depth: l.depth, folder, title: folderName(splitFields(l.text).title) };
   const f = splitFields(l.text);
   if (f.url !== undefined) return { start: i, end, depth: l.depth, folder, title: f.title, url: f.url };
-  if (info?.url !== undefined && view === 'urls') return { start: i, end, depth: l.depth, folder, title: info.title, url: f.title };
-  return { start: i, end, depth: l.depth, folder, title: f.title, url: info?.url ?? (l.id === undefined ? f.title : undefined) };
+  if (info?.url !== undefined && view === 'urls')
+    return { start: i, end, depth: l.depth, folder, title: info.title, url: f.title };
+  return {
+    start: i,
+    end,
+    depth: l.depth,
+    folder,
+    title: f.title,
+    url: info?.url ?? (l.id === undefined ? f.title : undefined),
+  };
 }
 
 export type BookmarkSortKey = 'title' | 'url' | 'domain';
@@ -60,7 +68,11 @@ export function sortBookmarkLines(
   view: View,
 ): string[] {
   const keyOf = (b: Block) =>
-    options.key === 'title' || b.folder ? b.title : options.key === 'url' ? (b.url ?? '').replace(/^https?:\/\/(www\.)?/, '') : `${hostOf(b.url ?? '')} ${b.title}`;
+    options.key === 'title' || b.folder
+      ? b.title
+      : options.key === 'url'
+        ? (b.url ?? '').replace(/^https?:\/\/(www\.)?/, '')
+        : `${hostOf(b.url ?? '')} ${b.title}`;
   const sortChildren = (start: number, end: number): string[] => {
     const blocks: Block[] = [];
     for (let i = start; i < end; ) {
@@ -73,7 +85,8 @@ export function sortBookmarkLines(
       blocks.push(b);
       i = b.end;
     }
-    const inner = (b: Block) => (b.folder ? [lines[b.start]!, ...sortChildren(b.start + 1, b.end)] : lines.slice(b.start, b.end));
+    const inner = (b: Block) =>
+      b.folder ? [lines[b.start]!, ...sortChildren(b.start + 1, b.end)] : lines.slice(b.start, b.end);
     const sections: Block[][] = [[]];
     for (const b of blocks) {
       if (b.separator) sections.push([b], []);
@@ -82,7 +95,10 @@ export function sortBookmarkLines(
     return sections.flatMap((section) => {
       const movable = section.filter((b) => b.depth > 0 && b.start >= from && b.start <= to);
       const sorted = [...movable].sort(
-        (a, b) => Number(b.folder) - Number(a.folder) || collator.compare(keyOf(a), keyOf(b)) * (options.reverse ? -1 : 1) || a.start - b.start,
+        (a, b) =>
+          Number(b.folder) - Number(a.folder) ||
+          collator.compare(keyOf(a), keyOf(b)) * (options.reverse ? -1 : 1) ||
+          a.start - b.start,
       );
       let next = 0;
       return section.flatMap((b) => inner(movable.includes(b) ? sorted[next++]! : b));

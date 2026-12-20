@@ -116,7 +116,14 @@ export function buildBookmarks(doc: Text, ctx: BookmarkContext): DecorationSet {
       else edited = read.title !== undefined || read.url !== undefined;
     }
     const isNew = node !== undefined && (node.id === undefined || !info);
-    const cls = [folder ? 'tb-folder' : '', info?.separator ? 'tb-separator' : '', info?.top ? 'tb-top' : '', error ? 'tb-error' : '', isNew ? 'tb-new' : '', edited ? 'tb-edited' : '']
+    const cls = [
+      folder ? 'tb-folder' : '',
+      info?.separator ? 'tb-separator' : '',
+      info?.top ? 'tb-top' : '',
+      error ? 'tb-error' : '',
+      isNew ? 'tb-new' : '',
+      edited ? 'tb-edited' : '',
+    ]
       .filter(Boolean)
       .join(' ');
     if (cls) add(line.from, line.from, Decoration.line({ class: cls }));
@@ -124,7 +131,8 @@ export function buildBookmarks(doc: Text, ctx: BookmarkContext): DecorationSet {
 
     if (prefix) {
       let widget: WidgetType;
-      if (prefix.id.kind === 'group') widget = new GroupDotWidget(/\(([^(),]+)/.exec(node?.text ?? '')?.[1]?.trim() ?? 'grey');
+      if (prefix.id.kind === 'group')
+        widget = new GroupDotWidget(/\(([^(),]+)/.exec(node?.text ?? '')?.[1]?.trim() ?? 'grey');
       else if (folder) widget = folderWidget;
       else if (info?.separator) widget = blankIcon;
       else widget = new TabIconWidget(urlOfLine(node?.text ?? '', node?.id) ?? '', false);
@@ -147,7 +155,14 @@ export function buildBookmarks(doc: Text, ctx: BookmarkContext): DecorationSet {
     } else if (badge) {
       add(line.to, line.to, Decoration.widget({ widget: new NoteWidget(badge, 'tb-dup tb-dup-end'), side: 1 }));
     }
-    if (info && !info.folder && ctx.view === 'urls' && sep === -1 && info.url !== undefined && info.title !== info.url) {
+    if (
+      info &&
+      !info.folder &&
+      ctx.view === 'urls' &&
+      sep === -1 &&
+      info.url !== undefined &&
+      info.title !== info.url
+    ) {
       if (edited && prefix && prefix.to < line.to) add(prefix.to, line.to, urlMark);
       add(line.to, line.to, Decoration.widget({ widget: new NoteWidget(info.title, 'tb-ghost-title'), side: 2 }));
     }

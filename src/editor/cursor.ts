@@ -42,7 +42,10 @@ export function cursorAt(doc: EditorState['doc'], lineIndex: number, col = 0): n
 
 export function jumpToLine(app: EditorApp, line: number) {
   const doc = app.view.state.doc;
-  app.view.dispatch({ selection: EditorSelection.cursor(cursorAt(doc, Math.min(line, doc.lines - 1))), scrollIntoView: true });
+  app.view.dispatch({
+    selection: EditorSelection.cursor(cursorAt(doc, Math.min(line, doc.lines - 1))),
+    scrollIntoView: true,
+  });
 }
 
 /** Replace the buffer with a rewritten version as one undoable edit, keeping the cursor on its line. */
@@ -58,7 +61,11 @@ export function rewrite(app: EditorApp, fn: (lines: string[]) => { lines: string
     const id = prefix && cursorLine.slice(prefix.start, prefix.end);
     view.dispatch(rewriteSpec(before, text));
     const index = id ? lines.findIndex((l) => l.trimStart().startsWith(id)) : -1;
-    view.dispatch({ selection: EditorSelection.cursor(cursorAt(view.state.doc, index === -1 ? Math.min(at.line, lines.length - 1) : index, at.col)) });
+    view.dispatch({
+      selection: EditorSelection.cursor(
+        cursorAt(view.state.doc, index === -1 ? Math.min(at.line, lines.length - 1) : index, at.col),
+      ),
+    });
   }
   if (message) showMessage(app, message);
 }

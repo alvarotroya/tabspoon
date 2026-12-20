@@ -1,6 +1,16 @@
 import { BROWSER_NAME, openShortcutSettings } from '../../src/browser/platform';
 import { viewOf, viewOptions, type View } from '../../src/core/render';
-import { applyLook, loadSettings, onSettingsChanged, saveSettings, type ConfirmMode, type Density, type OpenIn, type Settings, type ThemeId } from '../../src/settings';
+import {
+  applyLook,
+  loadSettings,
+  onSettingsChanged,
+  saveSettings,
+  type ConfirmMode,
+  type Density,
+  type OpenIn,
+  type Settings,
+  type ThemeId,
+} from '../../src/settings';
 import { SYSTEM_THEME, THEMES, themeById } from '../../src/themes';
 
 const VARIABLES: [string, string][] = [
@@ -77,8 +87,14 @@ function renderThemes(current: ThemeId) {
   };
   themes.replaceChildren(
     ...section('Automatic', [themeOption(SYSTEM_THEME.id, SYSTEM_THEME.label, current)]),
-    ...section('Dark', THEMES.filter((t) => t.kind === 'dark').map((t) => themeOption(t.id, t.label, current))),
-    ...section('Light', THEMES.filter((t) => t.kind === 'light').map((t) => themeOption(t.id, t.label, current))),
+    ...section(
+      'Dark',
+      THEMES.filter((t) => t.kind === 'dark').map((t) => themeOption(t.id, t.label, current)),
+    ),
+    ...section(
+      'Light',
+      THEMES.filter((t) => t.kind === 'light').map((t) => themeOption(t.id, t.label, current)),
+    ),
   );
 }
 
@@ -90,13 +106,15 @@ const VIEW_INPUTS = [
 /** Check the radio buttons that match the settings. */
 function showChoices(settings: Settings) {
   const check = (name: string, value: string) => {
-    for (const input of document.querySelectorAll<HTMLInputElement>(`input[name="${name}"]`)) input.checked = input.value === value;
+    for (const input of document.querySelectorAll<HTMLInputElement>(`input[name="${name}"]`))
+      input.checked = input.value === value;
   };
   check('openIn', settings.openIn);
   check('density', settings.density);
   check('confirm', settings.confirm);
   check('theme', settings.theme);
-  for (const [name, key] of VIEW_INPUTS) check(name, viewOf({ urls: settings.showUrls[key], titles: settings.showTitles[key] }));
+  for (const [name, key] of VIEW_INPUTS)
+    check(name, viewOf({ urls: settings.showUrls[key], titles: settings.showTitles[key] }));
 }
 
 async function main() {
@@ -106,13 +124,22 @@ async function main() {
   css.value = settings.customCss;
   showChoices(settings);
   for (const input of document.querySelectorAll<HTMLInputElement>('input[name="openIn"]')) {
-    input.addEventListener('change', () => void saveSettings({ openIn: input.value as OpenIn }).then(() => say('Saved')));
+    input.addEventListener(
+      'change',
+      () => void saveSettings({ openIn: input.value as OpenIn }).then(() => say('Saved')),
+    );
   }
   for (const input of document.querySelectorAll<HTMLInputElement>('input[name="density"]')) {
-    input.addEventListener('change', () => void saveSettings({ density: input.value as Density }).then(() => say('Saved')));
+    input.addEventListener(
+      'change',
+      () => void saveSettings({ density: input.value as Density }).then(() => say('Saved')),
+    );
   }
   for (const input of document.querySelectorAll<HTMLInputElement>('input[name="confirm"]')) {
-    input.addEventListener('change', () => void saveSettings({ confirm: input.value as ConfirmMode }).then(() => say('Saved')));
+    input.addEventListener(
+      'change',
+      () => void saveSettings({ confirm: input.value as ConfirmMode }).then(() => say('Saved')),
+    );
   }
   for (const [name, key] of VIEW_INPUTS) {
     for (const input of document.querySelectorAll<HTMLInputElement>(`input[name="${name}"]`)) {

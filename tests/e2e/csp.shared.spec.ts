@@ -13,7 +13,10 @@ test('custom CSS cannot load remote images, fonts or stylesheets', async ({ driv
   }, customCss);
   await driver.openManager();
   // The rule applies, so only the policy stops the requests.
-  const background = await driver.inEditor(() => getComputedStyle(document.querySelector('.cm-content')!).backgroundImage, undefined);
+  const background = await driver.inEditor(
+    () => getComputedStyle(document.querySelector('.cm-content')!).backgroundImage,
+    undefined,
+  );
   expect(background).toContain('leak-image.png');
   await new Promise((r) => setTimeout(r, 1000));
   expect(requests.filter((path) => path.startsWith('/leak'))).toEqual([]);

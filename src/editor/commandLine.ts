@@ -55,7 +55,16 @@ export function setupCompletion(app: EditorApp) {
       // The prompt is a span holding the prefix as text, then the input: `:` for commands, `/` for search.
       if (input.parentElement?.textContent?.trim() !== ':') return;
       const ctrl = e.ctrlKey && !e.metaKey && !e.altKey;
-      const step = e.key === 'Tab' && !e.ctrlKey && !e.metaKey && !e.altKey ? (e.shiftKey ? -1 : 1) : ctrl && e.key === 'n' ? 1 : ctrl && e.key === 'p' ? -1 : 0;
+      const step =
+        e.key === 'Tab' && !e.ctrlKey && !e.metaKey && !e.altKey
+          ? e.shiftKey
+            ? -1
+            : 1
+          : ctrl && e.key === 'n'
+            ? 1
+            : ctrl && e.key === 'p'
+              ? -1
+              : 0;
       if (step !== 0) {
         e.preventDefault();
         e.stopPropagation();

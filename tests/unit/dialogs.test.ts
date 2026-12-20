@@ -16,7 +16,8 @@ beforeEach(() => {
   app.view = new EditorView({ parent: app.dom.editor });
 });
 
-const press = (key: string) => window.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+const press = (key: string) =>
+  window.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
 const button = (answer: string) => app.dom.confirm.querySelector<HTMLButtonElement>(`[data-answer="${answer}"]`)!;
 const label = (el: HTMLElement) => el.textContent!.replace(/\s+/g, ' ').trim();
 const items = () => [...app.dom.confirmBody.querySelectorAll('li')].map((li) => li.textContent);
@@ -32,7 +33,9 @@ describe('reporting failed actions', () => {
 
   it('adds a note after the failures in the message line', () => {
     reportFailures(app, ['Delete "Old": No bookmark'], '. Older :undowrite history was dropped');
-    expect(app.dom.message.textContent).toBe('1 action failed: Delete "Old": No bookmark. Older :undowrite history was dropped');
+    expect(app.dom.message.textContent).toBe(
+      '1 action failed: Delete "Old": No bookmark. Older :undowrite history was dropped',
+    );
   });
 
   it('lists several failures in a dialog with only an OK button, then restores Cancel and Apply', async () => {
@@ -83,7 +86,8 @@ describe('uncaught rejections', () => {
     // Without the browser APIs loading fails; wait so that message does not overwrite ours.
     await vi.waitFor(() => expect(message.textContent).toMatch(/^Could not load the window/));
 
-    const rejected = (reason: unknown) => window.dispatchEvent(Object.assign(new Event('unhandledrejection'), { reason }));
+    const rejected = (reason: unknown) =>
+      window.dispatchEvent(Object.assign(new Event('unhandledrejection'), { reason }));
     rejected(new Error('No window with id: 7.'));
     expect(message.textContent).toBe('Error: No window with id: 7.');
     expect(message.classList.contains('error')).toBe(true);

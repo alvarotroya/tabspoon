@@ -16,7 +16,8 @@ export type Section = [title: string, items: string[], cls?: string];
 
 /** The confirmation dialog's sections, empty ones left out, warnings first. */
 export function changeSections(p: Plan): Section[] {
-  const by = <K extends Change['kind']>(kind: K) => p.changes.filter((c): c is Extract<Change, { kind: K }> => c.kind === kind);
+  const by = <K extends Change['kind']>(kind: K) =>
+    p.changes.filter((c): c is Extract<Change, { kind: K }> => c.kind === kind);
   const navigate = by('navigate');
   const sections: Section[] = [
     ['Close', by('close').map((c) => `− ${c.title}`)],
@@ -44,8 +45,10 @@ export function changeSections(p: Plan): Section[] {
   ];
   const warnings: string[] = [];
   if (p.entries.length === 0) warnings.push('Every tab is closed, so the window closes too');
-  if (navigate.length >= MANY_PAGES) warnings.push(`${navigate.length} tabs load a new page at once. Unsaved input on those pages is lost`);
-  else if (navigate.length > 0) warnings.push('Loading a new URL cannot be undone here; unsaved input on those pages is lost');
+  if (navigate.length >= MANY_PAGES)
+    warnings.push(`${navigate.length} tabs load a new page at once. Unsaved input on those pages is lost`);
+  else if (navigate.length > 0)
+    warnings.push('Loading a new URL cannot be undone here; unsaved input on those pages is lost');
   if (warnings.length > 0) sections.unshift(['Warning', warnings, 'warn']);
   return sections.filter(([, items]) => items.length > 0);
 }

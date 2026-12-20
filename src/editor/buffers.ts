@@ -11,7 +11,13 @@ import { swapState } from './vim';
  * Put the tab or bookmark buffer on screen. The bookmark buffer is read, after asking for the
  * permission, the first time or when `path` names a folder to root it at.
  */
-export async function switchTo(app: EditorApp, name: 'tabs' | 'bookmarks', path?: string, force = false, quiet = false) {
+export async function switchTo(
+  app: EditorApp,
+  name: 'tabs' | 'bookmarks',
+  path?: string,
+  force = false,
+  quiet = false,
+) {
   const { bookmarks } = app;
   if (name === 'tabs') {
     if (app.active === 'tabs') return;
@@ -27,7 +33,11 @@ export async function switchTo(app: EditorApp, name: 'tabs' | 'bookmarks', path?
     const permitted = bookmarks.permit();
     showMessage(app, 'Asking for permission to read and change your bookmarks…');
     if (!(await permitted)) {
-      return showMessage(app, 'Tabspoon needs permission to read and change your bookmarks. :e bookmarks asks again', 'error');
+      return showMessage(
+        app,
+        'Tabspoon needs permission to read and change your bookmarks. :e bookmarks asks again',
+        'error',
+      );
     }
     const state = await bookmarks.open(path || undefined);
     if (typeof state === 'string') return showMessage(app, state, 'error');

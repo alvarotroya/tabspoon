@@ -1,4 +1,15 @@
-import { codeFolding, foldEffect, foldService, foldable, foldedRanges, toggleFold, unfoldAll, unfoldEffect, foldCode, unfoldCode } from '@codemirror/language';
+import {
+  codeFolding,
+  foldEffect,
+  foldService,
+  foldable,
+  foldedRanges,
+  toggleFold,
+  unfoldAll,
+  unfoldEffect,
+  foldCode,
+  unfoldCode,
+} from '@codemirror/language';
 import type { EditorState, Extension, StateEffect } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import { INDENT } from '../core/render';
@@ -76,7 +87,12 @@ export const foldCommands = {
  * own, one level deeper after an open parent. `o` on a closed fold opens after the fold,
  * so the new line is a sibling.
  */
-export function openLineIndent(state: EditorState, line: number, after: boolean, isParent: (text: string) => boolean): string {
+export function openLineIndent(
+  state: EditorState,
+  line: number,
+  after: boolean,
+  isParent: (text: string) => boolean,
+): string {
   const text = state.doc.line(line + 1).text;
   const indent = /^\s*/.exec(text)![0];
   if (!after || foldedEnd(state, line) !== line) return indent;

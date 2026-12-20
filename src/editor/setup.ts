@@ -1,7 +1,15 @@
 import { defaultKeymap, history, historyKeymap, insertTab } from '@codemirror/commands';
 import { indentUnit } from '@codemirror/language';
 import { Compartment, EditorSelection, EditorState, Prec, type Extension } from '@codemirror/state';
-import { EditorView, drawSelection, highlightActiveLine, highlightSpecialChars, keymap, lineNumbers, showPanel } from '@codemirror/view';
+import {
+  EditorView,
+  drawSelection,
+  highlightActiveLine,
+  highlightSpecialChars,
+  keymap,
+  lineNumbers,
+  showPanel,
+} from '@codemirror/view';
 import { getCM, vim } from '@replit/codemirror-vim';
 import { bookmarkContext } from './bookmarks/decorations';
 import { showMessage } from './dialogs';
@@ -37,7 +45,8 @@ const fitTitles = (app: EditorApp) =>
     if (!u.geometryChanged) return;
     const width = titleWidth(app);
     const tabs = u.state.field(contextField, false);
-    if (tabs && width !== tabs.titleWidth) queueMicrotask(() => app.view.dispatch({ effects: setContext.of(context(app)) }));
+    if (tabs && width !== tabs.titleWidth)
+      queueMicrotask(() => app.view.dispatch({ effects: setContext.of(context(app)) }));
     const marks = u.state.field(bookmarkContext, false);
     if (marks && width !== marks.titleWidth) queueMicrotask(() => app.bookmarks.refreshContext());
   });
@@ -55,8 +64,18 @@ const relativeNumbers = (app: EditorApp) =>
 export function refused(app: EditorApp) {
   return (dropped: number, kept: number) => {
     const what = app.active === 'tabs' ? 'tab' : 'bookmark';
-    if (kept === 0) showMessage(app, `Refused: that edit would change a hidden ${what} id and point the line at another ${what}`, 'error');
-    else showMessage(app, `Skipped ${plural(dropped, 'change')} inside hidden ${what} ids; made the other ${kept}`, 'error');
+    if (kept === 0)
+      showMessage(
+        app,
+        `Refused: that edit would change a hidden ${what} id and point the line at another ${what}`,
+        'error',
+      );
+    else
+      showMessage(
+        app,
+        `Skipped ${plural(dropped, 'change')} inside hidden ${what} ids; made the other ${kept}`,
+        'error',
+      );
   };
 }
 
@@ -77,9 +96,7 @@ export function makeState(app: EditorApp, text: string, cursor: number, own: Ext
       drawSelection(),
       highlightActiveLine(),
       highlightSpecialChars({ addSpecialChars: /[\u200c\u200d\u202a-\u202c\u2060\u2068]/ }),
-      Prec.highest(
-        keymap.of([{ key: 'Tab', run: (v) => (getCM(v)?.state.vim?.insertMode ? insertTab(v) : false) }]),
-      ),
+      Prec.highest(keymap.of([{ key: 'Tab', run: (v) => (getCM(v)?.state.vim?.insertMode ? insertTab(v) : false) }])),
       keymap.of([...defaultKeymap, ...historyKeymap]),
       EditorView.contentAttributes.of({ spellcheck: 'false', autocapitalize: 'off' }),
       numbersCompartment.of(lineNumberExtension(app.numbers)),

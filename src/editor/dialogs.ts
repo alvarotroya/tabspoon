@@ -1,6 +1,15 @@
 import type { Plan } from '../core/plan';
 import type { EditorApp } from './state';
-import { changeSections, confirmAnswer, dialogHandles, failureMessage, helpCloses, plural, scrollAmount, type Section } from './ui';
+import {
+  changeSections,
+  confirmAnswer,
+  dialogHandles,
+  failureMessage,
+  helpCloses,
+  plural,
+  scrollAmount,
+  type Section,
+} from './ui';
 
 /** The message line under the buffer. */
 export function showMessage(app: EditorApp, text: string, kind: 'info' | 'error' = 'info') {
@@ -32,7 +41,12 @@ export function reportFailures(app: EditorApp, failures: string[], note = '') {
   const kbd = document.createElement('kbd');
   kbd.textContent = 'Enter';
   yes?.replaceChildren(kbd, ' OK');
-  void modal(app, app.dom.confirm, (key) => (confirmAnswer(key) === undefined ? undefined : true), () => true).then(() => {
+  void modal(
+    app,
+    app.dom.confirm,
+    (key) => (confirmAnswer(key) === undefined ? undefined : true),
+    () => true,
+  ).then(() => {
     if (no) no.hidden = false;
     yes?.replaceChildren(...label);
   });
@@ -87,7 +101,9 @@ function modal<T>(
       const focused = document.activeElement;
       if (e.key === 'Tab') {
         e.preventDefault();
-        const buttons = Array.from(dialog.querySelectorAll<HTMLButtonElement>('button[data-answer]:not(:disabled):not([hidden])'));
+        const buttons = Array.from(
+          dialog.querySelectorAll<HTMLButtonElement>('button[data-answer]:not(:disabled):not([hidden])'),
+        );
         if (!buttons.length) return;
         const index = focused instanceof HTMLButtonElement ? buttons.indexOf(focused) : -1;
         const next = e.shiftKey ? (index <= 0 ? buttons.length - 1 : index - 1) : (index + 1) % buttons.length;
@@ -102,7 +118,8 @@ function modal<T>(
         focused instanceof HTMLButtonElement &&
         dialog.contains(focused) &&
         focused.hasAttribute('data-answer')
-      ) return;
+      )
+        return;
 
       e.preventDefault();
       if (!dialogHandles(e)) return;

@@ -49,7 +49,8 @@ function fieldsOf(v: unknown): Record<string, unknown> {
   return typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
 }
 
-const oneOf = <T>(v: unknown, allowed: readonly T[], fallback: T): T => (allowed.includes(v as T) ? (v as T) : fallback);
+const oneOf = <T>(v: unknown, allowed: readonly T[], fallback: T): T =>
+  allowed.includes(v as T) ? (v as T) : fallback;
 const bool = (v: unknown, fallback: boolean): boolean => (typeof v === 'boolean' ? v : fallback);
 
 function perEditor(v: unknown, fallback: Record<OpenIn, boolean>): Record<OpenIn, boolean> {
@@ -63,7 +64,8 @@ function perEditor(v: unknown, fallback: Record<OpenIn, boolean>): Record<OpenIn
  */
 export function normalizeSettings(raw: unknown): Settings {
   const f = fieldsOf(raw);
-  const theme = typeof f.theme === 'string' && (f.theme === SYSTEM_THEME.id || themeById(f.theme)) ? f.theme : DEFAULTS.theme;
+  const theme =
+    typeof f.theme === 'string' && (f.theme === SYSTEM_THEME.id || themeById(f.theme)) ? f.theme : DEFAULTS.theme;
   return {
     openIn: oneOf(f.openIn, OPEN_IN, DEFAULTS.openIn),
     theme,

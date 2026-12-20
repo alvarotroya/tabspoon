@@ -26,7 +26,9 @@ export function anyModified(app: EditorApp): boolean {
 
 /** The view the tab buffer is in, which follows undo and redo of a view switch. */
 export function bufferView(app: EditorApp): View {
-  return app.view ? detectView(tabState(app).doc.toString().split('\n'), app.rendered, app.chosenView, TAB_LINES) : app.chosenView;
+  return app.view
+    ? detectView(tabState(app).doc.toString().split('\n'), app.rendered, app.chosenView, TAB_LINES)
+    : app.chosenView;
 }
 
 /** Counts for the status line: duplicate lines and lines whose URL was edited. */
@@ -54,12 +56,16 @@ export function bufferStats(app: EditorApp): { dup: number; edited: number } {
 
 /** Widest title column for this window, up to --tb-title-width. */
 export function titleWidth(app: EditorApp): number {
-  const cap = Number.parseInt(getComputedStyle(document.documentElement).getPropertyValue('--tb-title-width'), 10) || 80;
+  const cap =
+    Number.parseInt(getComputedStyle(document.documentElement).getPropertyValue('--tb-title-width'), 10) || 80;
   return app.view ? fitTitleWidth(app.view.scrollDOM.clientWidth, app.view.defaultCharacterWidth, cap) : cap;
 }
 
 /** What the tab buffer's decorations are drawn from. */
-export function context(app: EditorApp, errors: LineError[] = app.view?.state.field(contextField, false)?.errors ?? []): DecorationContext {
+export function context(
+  app: EditorApp,
+  errors: LineError[] = app.view?.state.field(contextField, false)?.errors ?? [],
+): DecorationContext {
   return {
     tabs: new Map(app.base.tabs.map((t) => [t.id, t])),
     groups: new Map(app.base.groups.map((g) => [g.id, g])),
@@ -75,6 +81,12 @@ export function context(app: EditorApp, errors: LineError[] = app.view?.state.fi
 export function lookup(app: EditorApp): Lookup {
   return (id) => {
     const tab = app.base.tabs.find((t) => t.id === id);
-    return tab && { url: tab.url, pinned: tab.pinned, active: app.fromTabId !== undefined ? id === app.fromTabId : tab.active };
+    return (
+      tab && {
+        url: tab.url,
+        pinned: tab.pinned,
+        active: app.fromTabId !== undefined ? id === app.fromTabId : tab.active,
+      }
+    );
   };
 }

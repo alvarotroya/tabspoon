@@ -44,7 +44,15 @@
               "options": {
                 "patterns": [
                   {
-                    "group": ["**/browser", "**/browser/**", "**/editor", "**/editor/**", "**/settings", "**/themes", "**/entrypoints/**"],
+                    "group": [
+                      "**/browser",
+                      "**/browser/**",
+                      "**/editor",
+                      "**/editor/**",
+                      "**/settings",
+                      "**/themes",
+                      "**/entrypoints/**"
+                    ],
                     "message": "src/core is pure TypeScript and must not depend on browser APIs or the editor. Pass what it needs in as arguments."
                   },
                   {

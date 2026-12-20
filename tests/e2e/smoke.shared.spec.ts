@@ -12,7 +12,9 @@ async function write(driver: Driver, command = ':w<CR>') {
 
 /** Buffer lines that name one of `titles`, trimmed, without the URL. */
 async function lines(driver: Driver, titles: string[]): Promise<string[]> {
-  return (await driver.buffer()).map((l) => l.split('\t')[0]!.trim()).filter((l) => titles.some((t) => l.startsWith(t)) || l.startsWith('##'));
+  return (await driver.buffer())
+    .map((l) => l.split('\t')[0]!.trim())
+    .filter((l) => titles.some((t) => l.startsWith(t)) || l.startsWith('##'));
 }
 
 const ABC = ['Alpha', 'Beta', 'Gamma'];
@@ -65,7 +67,10 @@ test(':e bookmarks asks for nothing in the test build and writes new bookmarks',
   await expect.poll(() => driver.text('.tb-status .tb-name')).toBe('bookmarks');
   await driver.keys('ggoHacker News<Tab>https://news.ycombinator.com/<Esc>');
   await write(driver);
-  const found = await driver.run(async (url) => (await chrome.bookmarks.search({ url })).map((b) => b.title), 'https://news.ycombinator.com/');
+  const found = await driver.run(
+    async (url) => (await chrome.bookmarks.search({ url })).map((b) => b.title),
+    'https://news.ycombinator.com/',
+  );
   expect(found).toEqual(['Hacker News']);
 });
 
@@ -85,7 +90,10 @@ test('Firefox separators show as --- and stay in place on :sort', async ({ drive
   await driver.keys('zR:sort<CR>');
   await write(driver);
   const order = await driver.run(
-    async () => (await chrome.bookmarks.getChildren('unfiled_____')).map((b) => (b as { type?: string }).type === 'separator' ? '---' : b.title),
+    async () =>
+      (await chrome.bookmarks.getChildren('unfiled_____')).map((b) =>
+        (b as { type?: string }).type === 'separator' ? '---' : b.title,
+      ),
     undefined,
   );
   expect(order).toEqual(['Apple', 'Zebra', '---', 'Mango']);
@@ -97,7 +105,9 @@ test('Firefox refuses an about: page while planning, before anything changes', a
   await driver.seedTabs(ABC);
   await driver.openManager();
   await driver.keys('gg/Beta<CR>ddGoabout:config<Esc>:w<CR>');
-  await expect.poll(() => driver.text('#message')).toContain('Firefox does not let extensions open about: pages: "about:config"');
+  await expect
+    .poll(() => driver.text('#message'))
+    .toContain('Firefox does not let extensions open about: pages: "about:config"');
   expect(await driver.readTabs()).toEqual(ABC);
 });
 

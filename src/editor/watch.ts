@@ -38,7 +38,8 @@ export function watchWindow(app: EditorApp) {
   chrome.tabs.onAttached.addListener(() => changed());
   chrome.tabs.onDetached.addListener(() => changed());
   chrome.tabs.onUpdated.addListener((_id, info, tab) => {
-    if ('title' in info || 'url' in info || 'pinned' in info || 'groupId' in info || 'favIconUrl' in info) changed(tab.windowId);
+    if ('title' in info || 'url' in info || 'pinned' in info || 'groupId' in info || 'favIconUrl' in info)
+      changed(tab.windowId);
   });
   chrome.tabGroups.onCreated.addListener((g) => changed(g.windowId));
   chrome.tabGroups.onUpdated.addListener((g) => changed(g.windowId));

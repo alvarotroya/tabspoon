@@ -63,7 +63,11 @@ export function groupIdPrefix(id: number): string {
 }
 
 /** A tab line's text after the hidden id. */
-export function tabText(title: string, url: string | undefined, view: View = url === undefined ? 'titles' : 'both'): string {
+export function tabText(
+  title: string,
+  url: string | undefined,
+  view: View = url === undefined ? 'titles' : 'both',
+): string {
   if (url === undefined || view === 'titles') return title;
   return view === 'urls' ? url : title + URL_SEP + url;
 }

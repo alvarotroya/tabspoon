@@ -7,13 +7,17 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 // A fake of the chrome events watchWindow listens to; `fire` calls every listener of one.
 type Listener = (...args: unknown[]) => void;
 const listeners = new Map<string, Listener[]>();
-const event = (name: string) => ({ addListener: (fn: Listener) => listeners.set(name, [...(listeners.get(name) ?? []), fn]) });
+const event = (name: string) => ({
+  addListener: (fn: Listener) => listeners.set(name, [...(listeners.get(name) ?? []), fn]),
+});
 const fire = (name: string, ...args: unknown[]) => {
   for (const fn of listeners.get(name) ?? []) fn(...args);
 };
 (globalThis as { chrome?: unknown }).chrome = {
   runtime: { getURL: (p: string) => `chrome-extension://test${p}` },
-  tabs: Object.fromEntries(['onCreated', 'onRemoved', 'onMoved', 'onAttached', 'onDetached', 'onUpdated'].map((n) => [n, event(`tabs.${n}`)])),
+  tabs: Object.fromEntries(
+    ['onCreated', 'onRemoved', 'onMoved', 'onAttached', 'onDetached', 'onUpdated'].map((n) => [n, event(`tabs.${n}`)]),
+  ),
   tabGroups: Object.fromEntries(['onCreated', 'onUpdated', 'onRemoved'].map((n) => [n, event(`tabGroups.${n}`)])),
   windows: { onRemoved: event('windows.onRemoved') },
 };
@@ -42,7 +46,10 @@ beforeEach(() => {
   app = new EditorApp('', document);
   app.windowId = 1;
   app.renderedTexts = [doc];
-  app.view = new EditorView({ parent: document.body, state: EditorState.create({ doc, extensions: [vim({ status: false })] }) });
+  app.view = new EditorView({
+    parent: document.body,
+    state: EditorState.create({ doc, extensions: [vim({ status: false })] }),
+  });
   watchMode(app);
   watchWindow(app);
 });

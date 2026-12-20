@@ -8,7 +8,9 @@ const buffer = (page: Page) =>
       const copy = el.cloneNode(true) as HTMLElement;
       copy.querySelectorAll('.tb-sep').forEach((w) => w.replaceWith('|'));
       copy
-        .querySelectorAll('.tb-icon, .tb-lock, .tb-fold, .tb-plus, .tb-sign, .tb-dup, .tb-warn-note, .tb-error-note, .tb-ghost-title')
+        .querySelectorAll(
+          '.tb-icon, .tb-lock, .tb-fold, .tb-plus, .tb-sign, .tb-dup, .tb-warn-note, .tb-error-note, .tb-ghost-title',
+        )
         .forEach((w) => w.remove());
       return (copy.textContent ?? '').trimEnd();
     }),
@@ -74,7 +76,12 @@ test.describe('bookmark buffer', () => {
     const top = await seed(sw);
     const page = await openManager();
     await openBookmarks(page);
-    expect((await buffer(page)).slice(0, 4)).toEqual([`${top}/`, '    Work/', '    Reading/', '    Weather|https://weather.example.com/']);
+    expect((await buffer(page)).slice(0, 4)).toEqual([
+      `${top}/`,
+      '    Work/',
+      '    Reading/',
+      '    Weather|https://weather.example.com/',
+    ]);
     await expect(page.locator('.tb-fold')).toHaveCount(2);
     await keys(page, 'zR');
     expect((await buffer(page)).slice(0, 7)).toEqual([
@@ -108,10 +115,22 @@ test.describe('bookmark buffer', () => {
     await page.keyboard.type('https://news.ycombinator.com/');
     await keys(page, '<Esc>');
     await writeAndConfirm(page);
-    expect(await bar(sw)).toEqual(['News/', '  Hacker News', 'Work/', '  Jira', '  CI', 'To read/', '  Vim tips', '  Weather']);
+    expect(await bar(sw)).toEqual([
+      'News/',
+      '  Hacker News',
+      'Work/',
+      '  Jira',
+      '  CI',
+      'To read/',
+      '  Vim tips',
+      '  Weather',
+    ]);
   });
 
-  test('dd on a closed folder deletes it with its contents; :undowrite brings them back', async ({ sw, openManager }) => {
+  test('dd on a closed folder deletes it with its contents; :undowrite brings them back', async ({
+    sw,
+    openManager,
+  }) => {
     await seed(sw);
     const page = await openManager();
     await openBookmarks(page);
@@ -146,7 +165,12 @@ test.describe('bookmark buffer', () => {
     await expect(page.locator('#message')).toContainText('The top folders cannot be renamed');
   });
 
-  test('yy in tabs and p in bookmarks bookmarks a tab; the reverse opens a tab; :wa writes both', async ({ sw, site, openTab, openManager }) => {
+  test('yy in tabs and p in bookmarks bookmarks a tab; the reverse opens a tab; :wa writes both', async ({
+    sw,
+    site,
+    openTab,
+    openManager,
+  }) => {
     await seed(sw);
     await openTab('Alpha');
     const page = await openManager();
@@ -167,7 +191,13 @@ test.describe('bookmark buffer', () => {
     await page.keyboard.press('y');
     await expect(page.locator('#message')).toContainText('Applied');
     await expect.poll(async () => (await bar(sw)).at(-1)).toBe('Alpha');
-    await expect.poll(async () => (await sw.evaluate(() => chrome.tabs.query({}))).some((t) => t.pendingUrl === 'https://vim.example.org/' || t.url === 'https://vim.example.org/')).toBe(true);
+    await expect
+      .poll(async () =>
+        (await sw.evaluate(() => chrome.tabs.query({}))).some(
+          (t) => t.pendingUrl === 'https://vim.example.org/' || t.url === 'https://vim.example.org/',
+        ),
+      )
+      .toBe(true);
     await expect.poll(() => layout(sw)).toContain('Alpha');
   });
 
@@ -205,7 +235,11 @@ test.describe('bookmark buffer', () => {
     await expect(page.locator('.cm-vim-panel input')).toHaveValue(`e bookmarks/${top}/Work`);
     await keys(page, '<CR>');
     await expect(page.locator('.tb-status .tb-name')).toHaveText('bookmarks/Work');
-    expect(await buffer(page)).toEqual(['Work/', '    Jira|https://jira.example.com/', '    CI|https://ci.example.com/']);
+    expect(await buffer(page)).toEqual([
+      'Work/',
+      '    Jira|https://jira.example.com/',
+      '    CI|https://ci.example.com/',
+    ]);
   });
 
   test(':export saves an HTML bookmarks file', async ({ sw, openManager }) => {
@@ -286,7 +320,11 @@ test.describe('bookmark buffer: regressions', () => {
 
   // Vim's jump list is global: a jump recorded in one buffer pointed past the end of the
   // other, and the failed jump typed the key into the buffer.
-  test('G after switching from a longer bookmark buffer does not edit the tabs', async ({ sw, openTab, openManager }) => {
+  test('G after switching from a longer bookmark buffer does not edit the tabs', async ({
+    sw,
+    openTab,
+    openManager,
+  }) => {
     await seed(sw);
     await openTab('Alpha');
     const page = await openManager();
@@ -301,7 +339,8 @@ test.describe('bookmark buffer: regressions', () => {
 
   test('G after switching from tabs does not edit the bookmarks', async ({ sw, openTab, openManager }) => {
     await seed(sw);
-    for (const t of ['Alpha', 'Beta', 'Gamma', 'Delta', 'Epsilon', 'Zeta', 'Eta', 'Theta', 'Iota', 'Kappa']) await openTab(t);
+    for (const t of ['Alpha', 'Beta', 'Gamma', 'Delta', 'Epsilon', 'Zeta', 'Eta', 'Theta', 'Iota', 'Kappa'])
+      await openTab(t);
     const page = await openManager();
     const errors = watchErrors(page);
     await keys(page, 'G');
@@ -344,7 +383,9 @@ test.describe('bookmark buffer: regressions', () => {
     const page = await openManager();
     await openBookmarks(page);
     await keys(page, 'zR/Weather<CR>cwSunny<Esc>');
-    await sw.evaluate(() => chrome.bookmarks.create({ parentId: '1', title: 'Outside', url: 'https://outside.example.com/' }));
+    await sw.evaluate(() =>
+      chrome.bookmarks.create({ parentId: '1', title: 'Outside', url: 'https://outside.example.com/' }),
+    );
     await expect(page.locator('.tb-stale')).toBeVisible();
     await expect(page.locator('.tb-stale')).toContainText(':e!', { timeout: 1000 });
   });
@@ -354,7 +395,9 @@ test.describe('bookmark buffer: regressions', () => {
     const page = await openManager();
     await openBookmarks(page);
     await expect(page.locator('.tb-fold')).toHaveCount(2);
-    await sw.evaluate(() => chrome.bookmarks.create({ parentId: '1', title: 'Outside', url: 'https://outside.example.com/' }));
+    await sw.evaluate(() =>
+      chrome.bookmarks.create({ parentId: '1', title: 'Outside', url: 'https://outside.example.com/' }),
+    );
     await expect.poll(async () => (await buffer(page)).some((l) => l.startsWith('    Outside'))).toBe(true);
     await expect(page.locator('.tb-fold')).toHaveCount(2);
   });
@@ -383,12 +426,14 @@ test.describe('bookmark buffer: regressions', () => {
       const page = await openManager();
       await openBookmarks(page);
       await keys(page, 'zR/Weather<CR>cwSunny<Esc>');
-      await sw.evaluate(() => chrome.bookmarks.create({ parentId: '1', title: 'Outside', url: 'https://outside.example.com/' }));
+      await sw.evaluate(() =>
+        chrome.bookmarks.create({ parentId: '1', title: 'Outside', url: 'https://outside.example.com/' }),
+      );
       await expect(page.locator('.tb-stale')).toBeVisible();
       // Only the key hints may be cut, with an ellipsis; everything else fits.
-      const cut = await page.locator('.tb-status, .tb-status-left, .tb-status-left > :not(.tb-hints), .tb-status-right').evaluateAll((els) =>
-        els.filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.className),
-      );
+      const cut = await page
+        .locator('.tb-status, .tb-status-left, .tb-status-left > :not(.tb-hints), .tb-status-right')
+        .evaluateAll((els) => els.filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.className));
       expect(cut).toEqual([]);
     });
 
@@ -409,14 +454,20 @@ test.describe('bookmark buffer: regressions', () => {
     test('a long URL stays within the editor until the cursor is on its line', async ({ sw, openManager }) => {
       await seed(sw);
       await sw.evaluate(() =>
-        chrome.bookmarks.create({ parentId: '1', title: 'Long', url: `https://long.example.com/${'segment/'.repeat(40)}` }),
+        chrome.bookmarks.create({
+          parentId: '1',
+          title: 'Long',
+          url: `https://long.example.com/${'segment/'.repeat(40)}`,
+        }),
       );
       const page = await openManager();
       await openBookmarks(page);
       const content = (await page.locator('.cm-content').boundingBox())!;
       expect(content.x + content.width).toBeLessThanOrEqual(1100);
       const long = page.locator('.cm-line', { hasText: 'long.example.com' });
-      expect(await long.evaluate((el) => el.scrollWidth > el.clientWidth && getComputedStyle(el).textOverflow)).toBe('ellipsis');
+      expect(await long.evaluate((el) => el.scrollWidth > el.clientWidth && getComputedStyle(el).textOverflow)).toBe(
+        'ellipsis',
+      );
     });
   });
 });

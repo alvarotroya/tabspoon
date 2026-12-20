@@ -1,6 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { TAB_LINES } from '../../src/core/ids';
-import { cleanUrl, cleanUrls, dedupLines, domainOf, groupByDomain, sortLines, detectView, switchView, moveLines, parseAddress, type TabInfo } from '../../src/core/transforms';
+import {
+  cleanUrl,
+  cleanUrls,
+  dedupLines,
+  domainOf,
+  groupByDomain,
+  sortLines,
+  detectView,
+  switchView,
+  moveLines,
+  parseAddress,
+  type TabInfo,
+} from '../../src/core/transforms';
 
 const tabs: Record<number, TabInfo> = {
   1: { url: 'https://mail.example.com/', pinned: true, active: false },
@@ -106,10 +118,20 @@ describe('view switching', () => {
   });
 
   it('shows only URLs, keeping edited titles and edited URLs', () => {
-    const urls = switchView(['/2 Beta\thttps://github.com/b', '/3 alphabet\thttps://www.github.com/a', '/4 https://same.com/'], f, 'both', 'urls', TAB_LINES);
+    const urls = switchView(
+      ['/2 Beta\thttps://github.com/b', '/3 alphabet\thttps://www.github.com/a', '/4 https://same.com/'],
+      f,
+      'both',
+      'urls',
+      TAB_LINES,
+    );
     expect(urls).toEqual(['/2 https://github.com/b', '/3 alphabet\thttps://www.github.com/a', '/4 https://same.com/']);
-    expect(switchView(['/2 https://edited.com/'], f, 'urls', 'titles', TAB_LINES)).toEqual(['/2 Beta\thttps://edited.com/']);
-    expect(switchView(['/2 https://github.com/b'], f, 'urls', 'both', TAB_LINES)).toEqual(['/2 Beta\thttps://github.com/b']);
+    expect(switchView(['/2 https://edited.com/'], f, 'urls', 'titles', TAB_LINES)).toEqual([
+      '/2 Beta\thttps://edited.com/',
+    ]);
+    expect(switchView(['/2 https://github.com/b'], f, 'urls', 'both', TAB_LINES)).toEqual([
+      '/2 Beta\thttps://github.com/b',
+    ]);
   });
 
   it('reads the view from unedited lines, so it follows undo', () => {
@@ -131,19 +153,32 @@ describe('cleanUrls', () => {
     const r = cleanUrls(['/1 A', '/1 A\thttps://a.com/?gclid=1', 'b.com/?utm_x=1'], 0, 2, (id) => t[id]);
     expect(r.lines).toEqual(['/1 A\thttps://a.com/', '/1 A\thttps://a.com/', 'https://b.com/']);
     expect(r.changed).toBe(3);
-  })
+  });
 
   it('replaces the URL in the URL view instead of adding a title', () => {
     const t: Record<number, TabInfo> = { 1: { url: 'https://a.com/?utm_medium=m', pinned: false, active: false } };
-    expect(cleanUrls(['/1 https://a.com/?utm_medium=m&x=1'], 0, 0, (id) => t[id], 'urls').lines).toEqual(['/1 https://a.com/?x=1']);
-  });;
+    expect(cleanUrls(['/1 https://a.com/?utm_medium=m&x=1'], 0, 0, (id) => t[id], 'urls').lines).toEqual([
+      '/1 https://a.com/?x=1',
+    ]);
+  });
 });
 
 describe(':m and :t', () => {
   const l = ['a', 'b', 'c', 'd', 'e'];
 
   it('reads addresses like Vim', () => {
-    expect(['0', '3', '.', '$', '+2', '-1', '.+1', '$-1', '+', ''].map((a) => parseAddress(a, 2, 5))).toEqual([0, 3, 3, 5, 5, 2, 4, 4, 4, undefined]);
+    expect(['0', '3', '.', '$', '+2', '-1', '.+1', '$-1', '+', ''].map((a) => parseAddress(a, 2, 5))).toEqual([
+      0,
+      3,
+      3,
+      5,
+      5,
+      2,
+      4,
+      4,
+      4,
+      undefined,
+    ]);
     expect(parseAddress('6', 0, 5)).toBeUndefined();
     expect(parseAddress('-2', 0, 5)).toBeUndefined();
   });
