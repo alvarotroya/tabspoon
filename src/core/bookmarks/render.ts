@@ -3,7 +3,6 @@ import { INDENT, displayTitle, displayUrl, tabText, type View } from '../render'
 import { findNode, isSeparator } from './tree';
 import type { BookmarkNode, NodeInfo, RenderedBookmarks } from './types';
 
-
 /**
  * Render the tree, or the subtree of `rootId`. Top folders that share a name (an account
  * and a device-only bookmarks bar) get `(account)` or `(this device)` after it.
@@ -21,13 +20,25 @@ export function renderBookmarks(tree: BookmarkNode, options: { view: View; rootI
   const nodes = new Map<string, NodeInfo>();
   const shared = new Set(tops.map((t) => t.title).filter((t, i, all) => all.indexOf(t) !== i));
 
-  const walk = (node: BookmarkNode, depth: number, parentId: string, index: number, managed: boolean, path: string[]): number => {
+  const walk = (
+    node: BookmarkNode,
+    depth: number,
+    parentId: string,
+    index: number,
+    managed: boolean,
+    path: string[],
+  ): number => {
     const separator = isSeparator(node);
     const folder = node.url === undefined && !separator;
     const url = separator ? undefined : node.url;
     const isManaged = managed || node.unmodifiable === 'managed';
-    let title = separator ? SEPARATOR : folder ? node.title.replace(/\s+/g, ' ').trim() : displayTitle(node.title, url!);
-    if (depth === 0 && shared.has(node.title) && node.syncing !== undefined) title += node.syncing ? ' (account)' : ' (this device)';
+    let title = separator
+      ? SEPARATOR
+      : folder
+        ? node.title.replace(/\s+/g, ' ').trim()
+        : displayTitle(node.title, url!);
+    if (depth === 0 && shared.has(node.title) && node.syncing !== undefined)
+      title += node.syncing ? ' (account)' : ' (this device)';
     const prefix = INDENT.repeat(depth) + bookmarkPrefix(node.id);
     titles.set(node.id, title);
     const info: NodeInfo = {

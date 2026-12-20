@@ -17,7 +17,17 @@ const view = fc.constantFrom<View>('both', 'titles', 'urls');
 /** Titles as browsers report them: anything, including tabs, line breaks and buffer syntax. */
 const title = fc.oneof(
   fc.string({ maxLength: 30 }),
-  fc.constantFrom('', '## Not a group', '/12 not an id', '/bmenu________ x', 'a\tb', 'line\nbreak', 'Folder/', '---', '   '),
+  fc.constantFrom(
+    '',
+    '## Not a group',
+    '/12 not an id',
+    '/bmenu________ x',
+    'a\tb',
+    'line\nbreak',
+    'Folder/',
+    '---',
+    '   ',
+  ),
 );
 const url = fc.oneof(
   { weight: 8, arbitrary: fc.webUrl({ withQueryParameters: true, withFragments: true }) },
@@ -68,7 +78,13 @@ const bookmarkTree = (firefox: boolean): fc.Arbitrary<BookmarkNode> => {
     type Raw = { title?: string; url?: string; separator?: true; children?: Raw[] };
     const build = (r: Raw): BookmarkNode => {
       if (r.separator) return { id: newId(), title: '', type: 'separator' };
-      if (r.children) return { id: newId(), title: r.title!, children: r.children.map(build), ...(firefox ? { type: 'folder' } : {}) };
+      if (r.children)
+        return {
+          id: newId(),
+          title: r.title!,
+          children: r.children.map(build),
+          ...(firefox ? { type: 'folder' } : {}),
+        };
       return { id: newId(), title: r.title!, url: r.url!, ...(firefox ? { type: 'bookmark' } : {}) };
     };
     const tops = firefox ? ['toolbar_____', 'unfiled_____'] : ['1', '2'];
@@ -84,7 +100,8 @@ const bookmarkTree = (firefox: boolean): fc.Arbitrary<BookmarkNode> => {
 };
 const anyTree = fc.boolean().chain(bookmarkTree);
 
-const changesOf = (r: ReturnType<typeof planBuffer>) => (r.ok ? { changes: r.plan.changes, ignored: r.plan.ignored } : { errors: r.errors });
+const changesOf = (r: ReturnType<typeof planBuffer>) =>
+  r.ok ? { changes: r.plan.changes, ignored: r.plan.ignored } : { errors: r.errors };
 
 describe('tab buffer properties', () => {
   it('an unedited buffer plans nothing, in every view', () => {
@@ -110,14 +127,19 @@ describe('tab buffer properties', () => {
 
   it(':sort is idempotent', () => {
     fc.assert(
-      fc.property(windowState, fc.constantFrom('title', 'url', 'domain') as fc.Arbitrary<'title'>, fc.boolean(), (state, key, reverse) => {
-        const lines = render(state).text.split('\n');
-        const tabs = new Map(state.tabs.map((t) => [t.id, t]));
-        const sort = (l: string[]) => sortLines(l, 0, l.length - 1, { key, reverse }, (id) => tabs.get(id));
-        const once = sort(lines);
-        expect(sort(once)).toEqual(once);
-        expect([...once].sort()).toEqual([...lines].sort());
-      }),
+      fc.property(
+        windowState,
+        fc.constantFrom('title', 'url', 'domain') as fc.Arbitrary<'title'>,
+        fc.boolean(),
+        (state, key, reverse) => {
+          const lines = render(state).text.split('\n');
+          const tabs = new Map(state.tabs.map((t) => [t.id, t]));
+          const sort = (l: string[]) => sortLines(l, 0, l.length - 1, { key, reverse }, (id) => tabs.get(id));
+          const once = sort(lines);
+          expect(sort(once)).toEqual(once);
+          expect([...once].sort()).toEqual([...lines].sort());
+        },
+      ),
     );
   });
 
@@ -184,7 +206,8 @@ describe('bookmark buffer properties', () => {
       fc.property(anyTree, fc.constantFrom('title', 'url', 'domain') as fc.Arbitrary<'title'>, (tree, key) => {
         const rendered = renderBookmarks(tree, { view: 'both' });
         const lines = rendered.text.split('\n');
-        const sort = (l: string[]) => sortBookmarkLines(l, 0, l.length - 1, { key, reverse: false }, rendered.nodes, 'both');
+        const sort = (l: string[]) =>
+          sortBookmarkLines(l, 0, l.length - 1, { key, reverse: false }, rendered.nodes, 'both');
         const once = sort(lines);
         expect(sort(once)).toEqual(once);
         expect([...once].sort()).toEqual([...lines].sort());
@@ -197,7 +220,14 @@ describe('bookmark buffer properties', () => {
       fc.asyncProperty(anyTree, async (tree) => {
         const rendered = renderBookmarks(tree, { view: 'both' });
         const lines = rendered.text.split('\n');
-        const sorted = sortBookmarkLines(lines, 0, lines.length - 1, { key: 'title', reverse: true }, rendered.nodes, 'both');
+        const sorted = sortBookmarkLines(
+          lines,
+          0,
+          lines.length - 1,
+          { key: 'title', reverse: true },
+          rendered.nodes,
+          'both',
+        );
         const r = planBookmarks(rendered, sorted.join('\n'), 'both');
         if (!r.ok) throw new Error(JSON.stringify(r.errors));
         const api = new FakeApi(structuredClone(tree));

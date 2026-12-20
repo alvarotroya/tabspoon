@@ -357,7 +357,8 @@ pnpm test:e2e      # end-to-end tests in Chromium and Firefox (first: pnpm exec 
 | `pnpm build` | Production build in `.output/chrome-mv3` |
 | `pnpm build:firefox` | Production build in `.output/firefox-mv3` |
 | `pnpm typecheck` | TypeScript check |
-| `pnpm lint` | Biome lint, failing on warnings |
+| `pnpm lint` | Biome lint and formatting checks, failing on warnings |
+| `pnpm format` | Format the code with Biome |
 | `pnpm lint:firefox` | Build for Firefox and run `web-ext lint` on it, failing on warnings |
 | `pnpm test` | Unit tests: buffer model, rewrites, dialogs, and editor behaviour with real Vim keys (in jsdom) |
 | `pnpm test:coverage` | Unit tests with coverage in `coverage/`; fails below 95% for `src/core` |

@@ -1,4 +1,13 @@
-import { EditorSelection, EditorState, StateEffect, StateField, Transaction, type Extension, type Range, type Text } from '@codemirror/state';
+import {
+  EditorSelection,
+  EditorState,
+  StateEffect,
+  StateField,
+  Transaction,
+  type Extension,
+  type Range,
+  type Text,
+} from '@codemirror/state';
 import { Decoration, EditorView, ViewPlugin, WidgetType, type DecorationSet, type ViewUpdate } from '@codemirror/view';
 import { faviconUrl } from '../../browser/platform';
 import { lineId, type LineId } from '../../core/ids';
@@ -25,7 +34,14 @@ export interface DecorationContext {
 export const setContext = StateEffect.define<DecorationContext>();
 
 export const contextField = StateField.define<DecorationContext>({
-  create: () => ({ tabs: new Map(), groups: new Map(), titles: new Map(), urls: new Map(), errors: [], titleWidth: 80 }),
+  create: () => ({
+    tabs: new Map(),
+    groups: new Map(),
+    titles: new Map(),
+    urls: new Map(),
+    errors: [],
+    titleWidth: 80,
+  }),
   update(value, tr) {
     for (const e of tr.effects) if (e.is(setContext)) return e.value;
     if (tr.docChanged && value.errors.length > 0) return { ...value, errors: [] };
@@ -199,7 +215,12 @@ export function build(doc: Text, ctx: DecorationContext): DecorationSet {
     let edited = false;
     let note: [string, string] | undefined;
     if (tabLine && tabLine.id !== undefined && !error) {
-      const read = readTabLine(tabLine, ctx.titles.get(tabLine.id) ?? '', ctx.urls.get(tabLine.id), ctx.view === 'urls');
+      const read = readTabLine(
+        tabLine,
+        ctx.titles.get(tabLine.id) ?? '',
+        ctx.urls.get(tabLine.id),
+        ctx.view === 'urls',
+      );
       if ('message' in read) note = [read.message, 'tb-warn-note'];
       else {
         edited = read.url !== undefined;
@@ -249,7 +270,11 @@ export function build(doc: Text, ctx: DecorationContext): DecorationSet {
     if (tabLine && sep !== -1) {
       const indent = line.text.length - line.text.trimStart().length;
       const pad = Math.max(titleColumn - indent - tabLine.title.length, 0) + GAP + (anyDup ? BADGE_WIDTH : 0);
-      builder.add(line.from + sep, line.from + sep + 1, Decoration.replace({ widget: new SeparatorWidget(pad, badge) }));
+      builder.add(
+        line.from + sep,
+        line.from + sep + 1,
+        Decoration.replace({ widget: new SeparatorWidget(pad, badge) }),
+      );
       if (sep + 1 < line.text.length) builder.add(line.from + sep + 1, line.to, urlMark);
     } else if (badge) {
       builder.add(line.to, line.to, Decoration.widget({ widget: new NoteWidget(badge, 'tb-dup tb-dup-end'), side: 1 }));

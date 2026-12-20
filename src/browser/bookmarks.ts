@@ -27,7 +27,9 @@ export const storageJournal: JournalStore = {
   save: (entries) => chrome.storage.local.set({ [JOURNAL_KEY]: entries }),
 };
 
-export async function readBookmarks(api: BookmarksApi = chrome.bookmarks as unknown as BookmarksApi): Promise<BookmarkNode> {
+export async function readBookmarks(
+  api: BookmarksApi = chrome.bookmarks as unknown as BookmarksApi,
+): Promise<BookmarkNode> {
   const [root] = await api.getTree();
   return root!;
 }
@@ -38,7 +40,8 @@ export async function readBookmarks(api: BookmarksApi = chrome.bookmarks as unkn
  */
 export function watchBookmarks(changed: () => void, importing: (on: boolean) => void): void {
   const b = chrome.bookmarks as Partial<typeof chrome.bookmarks>;
-  for (const event of [b.onCreated, b.onRemoved, b.onChanged, b.onMoved, b.onChildrenReordered]) event?.addListener(changed);
+  for (const event of [b.onCreated, b.onRemoved, b.onChanged, b.onMoved, b.onChildrenReordered])
+    event?.addListener(changed);
   b.onImportBegan?.addListener(() => importing(true));
   b.onImportEnded?.addListener(() => importing(false));
 }
@@ -103,7 +106,10 @@ export async function applyBookmarkPlan(
 
   for (const u of p.updates) {
     try {
-      await api.update(u.id, { ...(u.title !== undefined ? { title: u.title } : {}), ...(u.url !== undefined ? { url: u.url } : {}) });
+      await api.update(u.id, {
+        ...(u.title !== undefined ? { title: u.title } : {}),
+        ...(u.url !== undefined ? { url: u.url } : {}),
+      });
     } catch (e) {
       failures.push(`update ${nodes.get(u.id)?.title ?? u.id}: ${message(e)}`);
     }
@@ -116,7 +122,12 @@ export async function applyBookmarkPlan(
       try {
         const [node] = await api.getSubTree(id);
         const info = nodes.get(id);
-        entry.removed.push({ parentId: info?.parentId ?? node!.parentId ?? '', index: node!.index ?? 0, path: info?.path ?? [], node: saveNode(node!) });
+        entry.removed.push({
+          parentId: info?.parentId ?? node!.parentId ?? '',
+          index: node!.index ?? 0,
+          path: info?.path ?? [],
+          node: saveNode(node!),
+        });
         saved.push(id);
       } catch (e) {
         failures.push(`save ${nodes.get(id)?.title ?? id} before deleting: ${message(e)}; not deleted`);

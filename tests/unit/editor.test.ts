@@ -22,7 +22,14 @@ beforeAll(() => {
   Range.prototype.getBoundingClientRect = rect as () => DOMRect;
 });
 
-const tab = (id: number, title: string, url: string, groupId = NO_GROUP) => ({ id, title, url, pinned: false, active: false, groupId });
+const tab = (id: number, title: string, url: string, groupId = NO_GROUP) => ({
+  id,
+  title,
+  url,
+  pinned: false,
+  active: false,
+  groupId,
+});
 
 const state: WindowState = {
   windowId: 1,
@@ -57,7 +64,10 @@ afterEach(() => {
 function editor(onRefused = () => {}): EditorView {
   view = new EditorView({
     parent: document.body,
-    state: EditorState.create({ doc: rendered.text, extensions: [vim({ status: false }), history(), bufferExtensions(onRefused)] }),
+    state: EditorState.create({
+      doc: rendered.text,
+      extensions: [vim({ status: false }), history(), bufferExtensions(onRefused)],
+    }),
   });
   view.dispatch({ effects: setContext.of(context()) });
   return view;
@@ -71,7 +81,8 @@ function keys(v: EditorView, ...list: string[]) {
 
 const insert = (v: EditorView, text: string) => v.dispatch(v.state.replaceSelection(text));
 const line = (v: EditorView, n: number) => v.state.doc.line(n).text;
-const cursorOn = (v: EditorView, n: number, col: number) => v.dispatch({ selection: EditorSelection.cursor(v.state.doc.line(n).from + col) });
+const cursorOn = (v: EditorView, n: number, col: number) =>
+  v.dispatch({ selection: EditorSelection.cursor(v.state.doc.line(n).from + col) });
 const settle = () => new Promise((r) => setTimeout(r, 0));
 
 describe('Vim text objects on URLs', () => {
@@ -110,7 +121,11 @@ describe('Ex command names', () => {
   it('end at the first non-letter, so :m0 runs :m with address 0', () => {
     const v = editor();
     let seen: { argString?: string } | undefined;
-    (Vim as unknown as { defineEx(name: string, short: string, fn: (cm: unknown, p: { argString?: string }) => void): void }).defineEx('tbprobe', 'tbp', (_cm: unknown, p: { argString?: string }) => (seen = p));
+    (
+      Vim as unknown as {
+        defineEx(name: string, short: string, fn: (cm: unknown, p: { argString?: string }) => void): void;
+      }
+    ).defineEx('tbprobe', 'tbp', (_cm: unknown, p: { argString?: string }) => (seen = p));
     Vim.handleEx(getCM(v)! as Parameters<typeof Vim.handleEx>[0], 'tbp0');
     expect(seen?.argString).toBe('0');
   });
@@ -142,7 +157,11 @@ describe('hidden id protection', () => {
   it('moves spaces typed right after an id in front of it, as indentation', () => {
     const second = doc.indexOf('/345') + '/345 '.length;
     const s = EditorState.create({ doc, selection: { anchor: second }, extensions: [protectIds(() => {})] });
-    const next = s.update({ changes: { from: second, insert: '    ' }, selection: { anchor: second + 4 }, userEvent: 'input.type' }).state;
+    const next = s.update({
+      changes: { from: second, insert: '    ' },
+      selection: { anchor: second + 4 },
+      userEvent: 'input.type',
+    }).state;
     expect(next.doc.line(2).text).toBe('        /345 Beta\thttps://b.com/');
     expect(next.selection.main.head).toBe(next.doc.line(2).from + '        /345 '.length);
     expect(apply(doc, { changes: { from: 4, insert: ' ' } }).doc).toBe(' ' + doc);
@@ -157,7 +176,9 @@ describe('hidden id protection', () => {
     const end = doc.indexOf('\n');
     expect(apply(doc, { changes: { from: end, to: doc.length } }).doc).toBe('/12 Alpha\thttps://a.com/');
     expect(apply(doc, { changes: { from: 0, insert: '    ' } }).doc).toBe('    ' + doc);
-    expect(apply(doc, { changes: { from: end + 1, to: end + 5 } }).doc).toBe('/12 Alpha\thttps://a.com/\n/345 Beta\thttps://b.com/');
+    expect(apply(doc, { changes: { from: end + 1, to: end + 5 } }).doc).toBe(
+      '/12 Alpha\thttps://a.com/\n/345 Beta\thttps://b.com/',
+    );
     expect(apply(doc, { changes: { from: 4, to: 9, insert: 'Gamma' } }).doc).toContain('/12 Gamma');
   });
 
@@ -166,7 +187,12 @@ describe('hidden id protection', () => {
   });
 
   it('keeps the changes of a substitution that are outside ids', async () => {
-    const r = apply(doc, { changes: [{ from: 1, to: 2, insert: '9' }, { from: 4, to: 9, insert: 'Gamma' }] });
+    const r = apply(doc, {
+      changes: [
+        { from: 1, to: 2, insert: '9' },
+        { from: 4, to: 9, insert: 'Gamma' },
+      ],
+    });
     expect(r.doc).toBe(doc.replace('Alpha', 'Gamma'));
     await settle();
     expect(r.refused).toHaveBeenCalledWith(1, 1);
@@ -238,7 +264,8 @@ describe('decorations', () => {
     const widths = new Map<number, string>();
     build(d, context(titleWidth)).between(0, d.length, (from, _to, deco: Decoration) => {
       const widget = deco.spec.widget as { width?: number; badge?: string } | undefined;
-      if (widget?.width !== undefined) widths.set(d.lineAt(from).number, `${widget.width}${widget.badge ? ` ${widget.badge}` : ''}`);
+      if (widget?.width !== undefined)
+        widths.set(d.lineAt(from).number, `${widget.width}${widget.badge ? ` ${widget.badge}` : ''}`);
     });
     return widths;
   }
@@ -261,7 +288,9 @@ describe('decorations', () => {
   });
 
   it('mark an edited URL and an ignored title edit', () => {
-    const edited = rendered.text.replace('https://news.ycombinator.com/', 'https://lobste.rs/').replace('Example Domain', 'Example');
+    const edited = rendered.text
+      .replace('https://news.ycombinator.com/', 'https://lobste.rs/')
+      .replace('Example Domain', 'Example');
     const d = EditorState.create({ doc: edited }).doc;
     const classes: string[] = [];
     build(d, context()).between(0, d.length, (from, _to, deco: Decoration) => {
@@ -283,11 +312,28 @@ describe('editor setup', () => {
     expect(Decoration.none.size).toBe(0);
   });
 
-  it('shows invisible characters in titles', async () => {
+  it.each([
+    ['U+200B', '\u200b'],
+    ['U+200C', '\u200c'],
+    ['U+200D', '\u200d'],
+    ['U+200E', '\u200e'],
+    ['U+200F', '\u200f'],
+    ['U+202A', '\u202a'],
+    ['U+202B', '\u202b'],
+    ['U+202C', '\u202c'],
+    ['U+202D', '\u202d'],
+    ['U+202E', '\u202e'],
+    ['U+2060', '\u2060'],
+    ['U+2066', '\u2066'],
+    ['U+2067', '\u2067'],
+    ['U+2068', '\u2068'],
+    ['U+2069', '\u2069'],
+    ['U+FEFF', '\ufeff'],
+  ])('shows %s in titles', async (_name, character) => {
     const { makeState } = await import('../../src/editor/setup');
     const app = { numbers: 'off', active: 'tabs' } as never;
-    view = new EditorView({ parent: document.body, state: makeState(app, 'A\u200bB\u202eC', 0, []) });
-    expect(document.querySelectorAll('.cm-specialChar').length).toBeGreaterThan(0);
+    view = new EditorView({ parent: document.body, state: makeState(app, `A${character}B`, 0, []) });
+    expect(view.dom.querySelectorAll('.cm-specialChar')).toHaveLength(1);
   });
 });
 
@@ -298,10 +344,16 @@ async function foldedEditor(): Promise<EditorView> {
   const { folding, foldedEnd, foldLines, openLineIndent } = await import('../../src/editor/folding');
   const v = new EditorView({
     parent: document.body,
-    state: EditorState.create({ doc: FOLDED_DOC, extensions: [vim({ status: false }), history(), folding(), indentUnit.of('    ')] }),
+    state: EditorState.create({
+      doc: FOLDED_DOC,
+      extensions: [vim({ status: false }), history(), folding(), indentUnit.of('    ')],
+    }),
   });
   v.dispatch({ effects: foldLines(v.state, (t) => t.includes('/b2 ')) });
-  const hooks = getCM(v) as unknown as { foldedEnd: (l: number) => number; openLineIndent: (l: number, after: boolean) => string };
+  const hooks = getCM(v) as unknown as {
+    foldedEnd: (l: number) => number;
+    openLineIndent: (l: number, after: boolean) => string;
+  };
   hooks.foldedEnd = (l) => foldedEnd(v.state, l);
   hooks.openLineIndent = (l, after) => openLineIndent(v.state, l, after, (t) => t.endsWith('/'));
   cursorOn(v, 2, 8);
@@ -326,7 +378,11 @@ describe('closed folds', () => {
 
     v = await foldedEditor();
     keys(v, '>', '>');
-    expect(v.state.doc.toString().split('\n').slice(1, 4)).toEqual(['        /b2 Work/', '            /b3 Jira', '            /b4 CI']);
+    expect(v.state.doc.toString().split('\n').slice(1, 4)).toEqual([
+      '        /b2 Work/',
+      '            /b3 Jira',
+      '            /b4 CI',
+    ]);
   });
 
   // p and ]p put between the folder and its hidden contents (manual test, 2026-12-16).
@@ -375,7 +431,7 @@ describe('closed folds', () => {
     expect(v.state.doc.toString().split('\n').slice(3, 6)).toEqual(['        /b4 CI', '    New', '    /b5 Weather']);
   });
 
-  it('o on an empty new folder indents; O keeps the line\'s own indentation', async () => {
+  it("o on an empty new folder indents; O keeps the line's own indentation", async () => {
     const v = await foldedEditor();
     cursorOn(v, 5, 8);
     keys(v, 'o');
@@ -390,7 +446,7 @@ describe('closed folds', () => {
     expect(line(v, 5)).toBe('    y');
   });
 
-  it(']p on a closed fold puts after the fold at the folder\'s indentation', async () => {
+  it("]p on a closed fold puts after the fold at the folder's indentation", async () => {
     const v = await foldedEditor();
     cursorOn(v, 1, 4);
     keys(v, 'y', 'y');
@@ -412,7 +468,10 @@ describe('undo steps in insert mode', () => {
     const { insertUndoGroups } = await import('../../src/editor/undoGroups');
     const v = new EditorView({
       parent: document.body,
-      state: EditorState.create({ doc: FOLDED_DOC, extensions: [vim({ status: false }), insertUndoGroups(), history(), indentUnit.of('    ')] }),
+      state: EditorState.create({
+        doc: FOLDED_DOC,
+        extensions: [vim({ status: false }), insertUndoGroups(), history(), indentUnit.of('    ')],
+      }),
     });
     view = v;
     return v;

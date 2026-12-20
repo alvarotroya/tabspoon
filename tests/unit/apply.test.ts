@@ -51,14 +51,33 @@ describe('applyPlan', () => {
   };
 
   it('closes, opens, moves and regroups', async () => {
-    const { fake, failures } = await write(state, (l) => [l[0]!, l[5]!, l[2]!, l[4]!, l[3]!, 'https://new.example.com/']);
+    const { fake, failures } = await write(state, (l) => [
+      l[0]!,
+      l[5]!,
+      l[2]!,
+      l[4]!,
+      l[3]!,
+      'https://new.example.com/',
+    ]);
     expect(failures).toEqual([]);
-    expect(layout(fake)).toEqual(['Tab 1', 'Tab 5', 'Tab 4 [Research]', 'Tab 3 [Research]', 'https://new.example.com/']);
+    expect(layout(fake)).toEqual([
+      'Tab 1',
+      'Tab 5',
+      'Tab 4 [Research]',
+      'Tab 3 [Research]',
+      'https://new.example.com/',
+    ]);
     expectChromeRules(fake);
   });
 
   it('creates and names a new group', async () => {
-    const { fake, failures } = await write(state, (l) => [l[0]!, '## Later (red)', INDENT + l[1]!, INDENT + l[5]!, ...l.slice(2, 5)]);
+    const { fake, failures } = await write(state, (l) => [
+      l[0]!,
+      '## Later (red)',
+      INDENT + l[1]!,
+      INDENT + l[5]!,
+      ...l.slice(2, 5),
+    ]);
     expect(failures).toEqual([]);
     expect(layout(fake)).toEqual(['Tab 1', 'Tab 2 [Later]', 'Tab 5 [Later]', 'Tab 3 [Research]', 'Tab 4 [Research]']);
     expect([...fake.groupInfo.values()].find((g) => g.title === 'Later')?.color).toBe('red');
@@ -85,7 +104,11 @@ describe('applyPlan', () => {
 
   it('reports a call that fails and goes on', async () => {
     const rendered = render(state, { urls: false });
-    const result = planBuffer(state, rendered, [...rendered.text.split('\n'), 'https://a.example.com/', 'https://b.example.com/'].join('\n'));
+    const result = planBuffer(
+      state,
+      rendered,
+      [...rendered.text.split('\n'), 'https://a.example.com/', 'https://b.example.com/'].join('\n'),
+    );
     const fake = new FakeWindow(state);
     fake.create = async (p) => {
       if (p.url.includes('a.example')) throw new Error('Cannot open');
@@ -99,7 +122,14 @@ describe('applyPlan', () => {
   it('closes the remaining tabs one by one when the batch is refused', async () => {
     const fake = new FakeWindow(state);
     const rendered = render(state, { urls: false });
-    const result = planBuffer(state, rendered, rendered.text.split('\n').filter((l) => !/\/[25] /.test(l)).join('\n'));
+    const result = planBuffer(
+      state,
+      rendered,
+      rendered.text
+        .split('\n')
+        .filter((l) => !/\/[25] /.test(l))
+        .join('\n'),
+    );
     const remove = fake.remove.bind(fake);
     fake.remove = async (ids) => {
       if (Array.isArray(ids)) throw new Error('batch refused');
@@ -115,9 +145,14 @@ describe('applyPlan', () => {
 const windowState: fc.Arbitrary<WindowState> = fc
   .record({
     pinned: fc.nat({ max: 2 }),
-    segments: fc.array(fc.option(fc.record({ size: fc.integer({ min: 1, max: 3 }), color: fc.constantFrom(...GROUP_COLORS) }), { freq: 2 }), {
-      maxLength: 6,
-    }),
+    segments: fc.array(
+      fc.option(fc.record({ size: fc.integer({ min: 1, max: 3 }), color: fc.constantFrom(...GROUP_COLORS) }), {
+        freq: 2,
+      }),
+      {
+        maxLength: 6,
+      },
+    ),
   })
   .map(({ pinned, segments }) => {
     let id = 1;
@@ -144,8 +179,12 @@ type Segment = { group?: 'new' | number; lines: string[] };
  */
 const edited = windowState.chain((state) => {
   const rendered = render(state, { urls: false });
-  const lineOf = new Map(rendered.lines.flatMap((ref, i) => (ref.kind === 'tab' ? [[ref.id, rendered.text.split('\n')[i]!.trim()]] : [])));
-  const headerOf = new Map(rendered.lines.flatMap((ref, i) => (ref.kind === 'group' ? [[ref.id, rendered.text.split('\n')[i]!]] : [])));
+  const lineOf = new Map(
+    rendered.lines.flatMap((ref, i) => (ref.kind === 'tab' ? [[ref.id, rendered.text.split('\n')[i]!.trim()]] : [])),
+  );
+  const headerOf = new Map(
+    rendered.lines.flatMap((ref, i) => (ref.kind === 'group' ? [[ref.id, rendered.text.split('\n')[i]!]] : [])),
+  );
   const pinned = state.tabs.filter((t) => t.pinned).map((t) => lineOf.get(t.id)!);
   const unpinned = state.tabs.filter((t) => !t.pinned).map((t) => lineOf.get(t.id)!);
   return fc
@@ -154,10 +193,17 @@ const edited = windowState.chain((state) => {
       unpinned: fc.shuffledSubarray(unpinned),
       opened: fc.nat({ max: 2 }),
       cuts: fc.array(fc.nat({ max: 8 }), { maxLength: 4 }),
-      kinds: fc.array(fc.oneof(fc.constant(undefined), fc.constant('new' as const), fc.constantFrom(...state.groups.map((g) => g.id), 0)), {
-        minLength: 5,
-        maxLength: 5,
-      }),
+      kinds: fc.array(
+        fc.oneof(
+          fc.constant(undefined),
+          fc.constant('new' as const),
+          fc.constantFrom(...state.groups.map((g) => g.id), 0),
+        ),
+        {
+          minLength: 5,
+          maxLength: 5,
+        },
+      ),
     })
     .map(({ pinned, unpinned, opened, cuts, kinds }) => {
       const lines = [...unpinned, ...Array.from({ length: opened }, (_, i) => `https://open${i}.example.com/`)];
@@ -199,7 +245,9 @@ describe('applyPlan properties', () => {
 
         // Tabs in plan order, each existing tab by id and each new one by URL.
         const urlOf = new Map(state.tabs.map((t) => [t.id, t.url]));
-        const want = p.entries.map((e) => (e.tab.kind === 'existing' ? urlOf.get(e.tab.tabId) : e.tab.kind === 'open' ? e.tab.url : undefined));
+        const want = p.entries.map((e) =>
+          e.tab.kind === 'existing' ? urlOf.get(e.tab.tabId) : e.tab.kind === 'open' ? e.tab.url : undefined,
+        );
         expect(fake.tabs.map((t) => t.url)).toEqual(want);
         const ids = p.entries.map((e) => (e.tab.kind === 'existing' ? e.tab.tabId : undefined));
         fake.tabs.forEach((t, i) => {

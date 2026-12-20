@@ -71,7 +71,9 @@ function promptOpen(): boolean {
  */
 function commandDone(): boolean {
   if (document.querySelector('.cm-vim-panel input')) return false;
-  return !document.getElementById('editor')?.hasAttribute('aria-busy') || !!document.querySelector('.overlay:not([hidden])');
+  return (
+    !document.getElementById('editor')?.hasAttribute('aria-busy') || !!document.querySelector('.overlay:not([hidden])')
+  );
 }
 
 /** Types Vim keys into a Playwright page. Named keys are pressed; see `KEY_PARTS`. */
@@ -85,7 +87,8 @@ export async function typeKeys(page: Page, input: string) {
     const command = part === '<CR>' && (await page.evaluate(promptOpen));
     await page.keyboard.press(named.playwright);
     // `:q` closes the page it ran in.
-    if (command) await page.waitForFunction(commandDone).catch((e) => (page.isClosed() ? undefined : Promise.reject(e)));
+    if (command)
+      await page.waitForFunction(commandDone).catch((e) => (page.isClosed() ? undefined : Promise.reject(e)));
   }
 }
 
@@ -118,7 +121,9 @@ export async function windowLayout(arg: { site?: string; windowId?: number }): P
   const tabs = await chrome.tabs.query(arg.windowId !== undefined ? { windowId: arg.windowId } : {});
   const groups = await chrome.tabGroups.query({});
   return tabs
-    .filter((t) => (arg.site ? t.url?.startsWith(arg.site) : !/^(chrome|moz)-extension:|^about:blank$/.test(t.url ?? '')))
+    .filter((t) =>
+      arg.site ? t.url?.startsWith(arg.site) : !/^(chrome|moz)-extension:|^about:blank$/.test(t.url ?? ''),
+    )
     .sort((a, b) => a.windowId - b.windowId || a.index - b.index)
     .map((t) => {
       const g = groups.find((x) => x.id === t.groupId);

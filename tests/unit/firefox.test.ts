@@ -14,7 +14,12 @@ import { FakeApi, MemoryJournal } from './fakes';
 // Firefox bookmark ids are 12-character GUIDs, and folders can hold separators.
 const bm = (id: string, title: string, url: string): BookmarkNode => ({ id, title, url, type: 'bookmark' });
 const sep = (id: string): BookmarkNode => ({ id, title: '', type: 'separator' });
-const folder = (id: string, title: string, children: BookmarkNode[]): BookmarkNode => ({ id, title, children, type: 'folder' });
+const folder = (id: string, title: string, children: BookmarkNode[]): BookmarkNode => ({
+  id,
+  title,
+  children,
+  type: 'folder',
+});
 
 function tree(): BookmarkNode {
   return folder('root________', '', [
@@ -25,7 +30,9 @@ function tree(): BookmarkNode {
       bm('cccccccccccc', 'Mango', 'https://mango.example.com/'),
       bm('dddd-ddd_ddd', 'Banana', 'https://banana.example.com/'),
     ]),
-    folder('toolbar_____', 'Bookmarks Toolbar', [folder('workworkwork', 'Work', [bm('jirajirajira', 'Jira', 'https://jira.example.com/')])]),
+    folder('toolbar_____', 'Bookmarks Toolbar', [
+      folder('workworkwork', 'Work', [bm('jirajirajira', 'Jira', 'https://jira.example.com/')]),
+    ]),
     folder('unfiled_____', 'Other Bookmarks', []),
   ]);
 }
@@ -73,7 +80,16 @@ describe('Firefox bookmark ids', () => {
   it('write moves, renames and creates against the Firefox tree', async () => {
     const l = lines();
     l[1] = '    /baaaaaaaaaaaa Zebra crossing\thttps://zebra.example.com/';
-    const moved = [l[0]!, l[2]!, l[1]!, ...l.slice(3, 8), '        ' + l[4]!.trimStart(), l[8]!, l[9]!, '    New\thttps://new.example.com/'];
+    const moved = [
+      l[0]!,
+      l[2]!,
+      l[1]!,
+      ...l.slice(3, 8),
+      '        ' + l[4]!.trimStart(),
+      l[8]!,
+      l[9]!,
+      '    New\thttps://new.example.com/',
+    ];
     moved.splice(4, 1);
     const { after, failures } = await write(moved);
     expect(failures).toEqual([]);
@@ -88,7 +104,10 @@ describe('Firefox bookmark ids', () => {
 
   it(':undowrite finds the old folder by its GUID', async () => {
     const { journal } = await write(lines().filter((x) => !x.includes('jirajirajira')));
-    const { lines: restored } = restoreEntry(lines().filter((x) => !x.includes('jirajirajira')), journal.entries[0]!);
+    const { lines: restored } = restoreEntry(
+      lines().filter((x) => !x.includes('jirajirajira')),
+      journal.entries[0]!,
+    );
     expect(restored.slice(7, 9)).toEqual(['    /bworkworkwork Work/', '        Jira\thttps://jira.example.com/']);
   });
 
@@ -99,7 +118,12 @@ describe('Firefox bookmark ids', () => {
 
 describe('Firefox separators', () => {
   it('are not folders for :e bookmarks/ completion', () => {
-    expect(folderPaths(tree())).toEqual(['Bookmarks Menu', 'Bookmarks Toolbar', 'Bookmarks Toolbar/Work', 'Other Bookmarks']);
+    expect(folderPaths(tree())).toEqual([
+      'Bookmarks Menu',
+      'Bookmarks Toolbar',
+      'Bookmarks Toolbar/Work',
+      'Other Bookmarks',
+    ]);
     expect(findFolder(tree(), '')).toBeUndefined();
   });
 
@@ -107,12 +131,16 @@ describe('Firefox separators', () => {
     const edited = lines();
     edited[3] = '    /bsep-1_______ --- x';
     const r1 = planBookmarks(rendered(), edited.join('\n'), 'both');
-    expect(r1.ok ? [] : r1.errors.map((e) => e.message)).toEqual(['Separators cannot be edited, only moved or deleted']);
+    expect(r1.ok ? [] : r1.errors.map((e) => e.message)).toEqual([
+      'Separators cannot be edited, only moved or deleted',
+    ]);
 
     const copied = lines();
     copied.splice(4, 0, copied[3]!);
     const r2 = planBookmarks(rendered(), copied.join('\n'), 'both');
-    expect(r2.ok ? [] : r2.errors.map((e) => e.message)).toEqual(['A separator cannot be copied; move the line instead']);
+    expect(r2.ok ? [] : r2.errors.map((e) => e.message)).toEqual([
+      'A separator cannot be copied; move the line instead',
+    ]);
 
     const moved = lines();
     moved.splice(3, 1);

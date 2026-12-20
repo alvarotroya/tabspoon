@@ -40,7 +40,10 @@ export function restoreLines(node: SavedNode, depth: number): string[] {
  * Put a journal entry back into the buffer: each removed node goes at the end of its old
  * folder if that folder is in the buffer, else under the first top folder.
  */
-export function restoreEntry(lines: string[], entry: JournalEntry): { lines: string[]; restored: number; firstLine: number } {
+export function restoreEntry(
+  lines: string[],
+  entry: JournalEntry,
+): { lines: string[]; restored: number; firstLine: number } {
   const out = [...lines];
   let restored = 0;
   let firstLine = -1;
@@ -50,7 +53,12 @@ export function restoreEntry(lines: string[], entry: JournalEntry): { lines: str
     if (at === -1) continue;
     const depth = (out[at]!.length - out[at]!.trimStart().length) / INDENT.length;
     let end = at + 1;
-    while (end < out.length && out[end]!.trim() !== '' && out[end]!.length - out[end]!.trimStart().length > depth * INDENT.length) end++;
+    while (
+      end < out.length &&
+      out[end]!.trim() !== '' &&
+      out[end]!.length - out[end]!.trimStart().length > depth * INDENT.length
+    )
+      end++;
     const add = restoreLines(r.node, depth + 1);
     out.splice(end, 0, ...add);
     if (firstLine === -1 || end < firstLine) firstLine = end;

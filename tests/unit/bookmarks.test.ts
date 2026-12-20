@@ -12,7 +12,12 @@ import type { BookmarkNode } from '../../src/core/bookmarks/types';
 import { FakeApi, MemoryJournal } from './fakes';
 
 const bm = (id: string, title: string, url: string): BookmarkNode => ({ id, title, url });
-const folder = (id: string, title: string, children: BookmarkNode[], extra: Partial<BookmarkNode> = {}): BookmarkNode => ({
+const folder = (
+  id: string,
+  title: string,
+  children: BookmarkNode[],
+  extra: Partial<BookmarkNode> = {},
+): BookmarkNode => ({
   id,
   title,
   children,
@@ -26,7 +31,12 @@ function tree(): BookmarkNode {
       folder('20', 'Reading', [bm('21', 'Vim tips', 'https://vim.example.org/')]),
       bm('30', 'Weather', 'https://weather.example.com/'),
     ]),
-    folder('2', 'Other bookmarks', [folder('40', 'Trips', [bm('41', 'Rome', 'https://rome.example.com/'), bm('42', 'Oslo', 'https://oslo.example.com/')])]),
+    folder('2', 'Other bookmarks', [
+      folder('40', 'Trips', [
+        bm('41', 'Rome', 'https://rome.example.com/'),
+        bm('42', 'Oslo', 'https://oslo.example.com/'),
+      ]),
+    ]),
     folder('3', 'Managed', [bm('50', 'Intranet', 'https://intranet.example.com/')], { unmodifiable: 'managed' }),
   ]);
 }
@@ -45,7 +55,11 @@ const errors = (text: string[]) => {
   return r.ok ? [] : r.errors.map((e) => `${e.line}: ${e.message}`);
 };
 /** Buffer text without ids, to compare a buffer with the tree after writing it. */
-const plain = (text: string) => text.split('\n').map((l) => l.replace(/\/[bg]?\d+ /, '')).join('\n');
+const plain = (text: string) =>
+  text
+    .split('\n')
+    .map((l) => l.replace(/\/[bg]?\d+ /, ''))
+    .join('\n');
 
 async function write(text: string[]) {
   const api = new FakeApi(tree());
@@ -70,15 +84,22 @@ describe('bookmark buffer', () => {
   });
 
   it('labels account and device bookmark bars that share a name', () => {
-    const t = folder('0', '', [folder('1', 'Bookmarks bar', [], { syncing: true }), folder('5', 'Bookmarks bar', [], { syncing: false })]);
-    expect(renderBookmarks(t, { view: 'both' }).text).toBe('/b1 Bookmarks bar (account)/\n/b5 Bookmarks bar (this device)/');
+    const t = folder('0', '', [
+      folder('1', 'Bookmarks bar', [], { syncing: true }),
+      folder('5', 'Bookmarks bar', [], { syncing: false }),
+    ]);
+    expect(renderBookmarks(t, { view: 'both' }).text).toBe(
+      '/b1 Bookmarks bar (account)/\n/b5 Bookmarks bar (this device)/',
+    );
   });
 
   it('renders a subtree for :e bookmarks/Work', () => {
     const work = findFolder(tree(), 'work')!;
     expect(work.id).toBe('10');
     expect(findFolder(tree(), 'Bookmarks bar/Work')!.id).toBe('10');
-    expect(renderBookmarks(tree(), { view: 'titles', rootId: '10' }).text).toBe('/b10 Work/\n    /b11 Jira\n    /b12 CI');
+    expect(renderBookmarks(tree(), { view: 'titles', rootId: '10' }).text).toBe(
+      '/b10 Work/\n    /b11 Jira\n    /b12 CI',
+    );
   });
 
   it('round-trips with no changes in every view', () => {
@@ -112,7 +133,11 @@ describe('bookmark buffer', () => {
   it('creates bookmarks and folders from new lines', () => {
     const l = lines();
     l.splice(7, 0, '    News/', '        Hacker News\thttps://news.ycombinator.com/', '        lobste.rs');
-    expect(changes(l)).toEqual(['Create: + News/ → Bookmarks bar', 'Create: + Hacker News → Bookmarks bar/News', 'Create: + https://lobste.rs/ → Bookmarks bar/News']);
+    expect(changes(l)).toEqual([
+      'Create: + News/ → Bookmarks bar',
+      'Create: + Hacker News → Bookmarks bar/News',
+      'Create: + https://lobste.rs/ → Bookmarks bar/News',
+    ]);
   });
 
   it('moves a line into the folder above with >> and reorders', () => {
@@ -136,7 +161,10 @@ describe('bookmark buffer', () => {
     const kept = lines()
       .filter((x) => !/\/b20 /.test(x))
       .map((x) => (x.includes('/b21 ') ? x.slice(4) : x));
-    expect(changes(kept)).toEqual(['Move: → Vim tips: Bookmarks bar/Reading → Bookmarks bar', 'Delete: − Bookmarks bar/Reading/ (0 bookmarks)']);
+    expect(changes(kept)).toEqual([
+      'Move: → Vim tips: Bookmarks bar/Reading → Bookmarks bar',
+      'Delete: − Bookmarks bar/Reading/ (0 bookmarks)',
+    ]);
   });
 
   // `cw` on a folder name left a bare `/`, which was saved as a folder without a name.
@@ -150,21 +178,28 @@ describe('bookmark buffer', () => {
   // The specific message used to appear only when the contents landed in an earlier sibling folder.
   it('explains a deleted open folder line when its contents follow a top folder', () => {
     // Work/ follows the top folder directly: its contents end up two levels under it.
-    expect(errors(lines().filter((x) => !/\/b10 /.test(x)))).toEqual([expect.stringMatching(/^1: The folder Work\/ was deleted/)]);
+    expect(errors(lines().filter((x) => !/\/b10 /.test(x)))).toEqual([
+      expect.stringMatching(/^1: The folder Work\/ was deleted/),
+    ]);
   });
 
   it('explains a deleted open folder line when its contents follow a bookmark', () => {
     // Docs/ follows a bookmark at its own depth: its contents end up indented under that bookmark.
     const t = folder('0', '', [
       folder('1', 'Bookmarks bar', [
-        folder('10', 'Work', [bm('11', 'Jira', 'https://jira.example.com/'), folder('13', 'Docs', [bm('14', 'Spec', 'https://spec.example.com/')])]),
+        folder('10', 'Work', [
+          bm('11', 'Jira', 'https://jira.example.com/'),
+          folder('13', 'Docs', [bm('14', 'Spec', 'https://spec.example.com/')]),
+        ]),
       ]),
       folder('2', 'Other bookmarks', []),
     ]);
     const r = renderBookmarks(t, { view: 'both' });
     const text = r.text.split('\n').filter((x) => !/\/b13 /.test(x));
     const out = planBookmarks(r, text.join('\n'), 'both');
-    expect(out.ok ? [] : out.errors.map((e) => `${e.line}: ${e.message}`)).toEqual([expect.stringMatching(/^3: The folder Docs\/ was deleted/)]);
+    expect(out.ok ? [] : out.errors.map((e) => `${e.line}: ${e.message}`)).toEqual([
+      expect.stringMatching(/^3: The folder Docs\/ was deleted/),
+    ]);
   });
 
   it('refuses changes to the top folders and lines outside them', () => {
@@ -172,14 +207,18 @@ describe('bookmark buffer', () => {
     l[0] = '/b1 Toolbar/';
     expect(errors(l)).toEqual(['0: The top folders cannot be renamed, moved or deleted']);
     expect(errors(['New/', ...lines()])[0]).toMatch(/^0: The top folders/);
-    expect(errors(lines().filter((x) => !x.startsWith('/b2 ')))).toContainEqual(expect.stringMatching(/Other bookmarks was deleted/));
+    expect(errors(lines().filter((x) => !x.startsWith('/b2 ')))).toContainEqual(
+      expect.stringMatching(/Other bookmarks was deleted/),
+    );
     expect(errors(lines().map((x) => (x.includes('/b30 ') ? x.trimStart() : x)))[0]).toMatch(/^6: The top folders/);
   });
 
   it('refuses edits to managed bookmarks', () => {
     const l = lines();
     const at = l.findIndex((x) => x.includes('/b50 '));
-    expect(errors(l.map((x, i) => (i === at ? x.replace('Intranet', 'X') : x)))).toEqual([`${at}: Managed bookmarks are read-only (set by an administrator)`]);
+    expect(errors(l.map((x, i) => (i === at ? x.replace('Intranet', 'X') : x)))).toEqual([
+      `${at}: Managed bookmarks are read-only (set by an administrator)`,
+    ]);
     expect(errors([...l, '    https://x.com/'])[0]).toMatch(/Managed/);
     expect(errors(l.filter((_, i) => i !== at))[0]).toMatch(/Intranet: Managed/);
   });
@@ -188,13 +227,22 @@ describe('bookmark buffer', () => {
     const l = lines();
     l.splice(8, 0, '        https://x.com/');
     expect(errors(l)).toEqual([expect.stringMatching(/^8: Indented under a bookmark/)]);
-    expect(errors([...lines().slice(0, 2), '      https://x.com/', ...lines().slice(2)])).toEqual(['2: Indent by 4 spaces per level']);
+    expect(errors([...lines().slice(0, 2), '      https://x.com/', ...lines().slice(2)])).toEqual([
+      '2: Indent by 4 spaces per level',
+    ]);
   });
 
   it('turns tab lines and tab groups put here into bookmarks and folders', () => {
-    const tabs = (id: number) => (id === 7 ? { title: 'Hacker News', url: 'https://news.ycombinator.com/' } : undefined);
+    const tabs = (id: number) =>
+      id === 7 ? { title: 'Hacker News', url: 'https://news.ycombinator.com/' } : undefined;
     const l = lines();
-    l.splice(7, 0, '    /g3 ## Research (blue)', '        /7 Hacker News', '        /8 Docs\thttps://docs.example.com/');
+    l.splice(
+      7,
+      0,
+      '    /g3 ## Research (blue)',
+      '        /7 Hacker News',
+      '        /8 Docs\thttps://docs.example.com/',
+    );
     const r = plan(l, 'both', tabs);
     expect(r.ok && r.plan.creates.map((c) => [c.title, c.url ?? '/'])).toEqual([
       ['Research', '/'],
@@ -255,7 +303,12 @@ describe('writing bookmarks', () => {
     const restored = restoreEntry(now, journal.entries[0]!);
     expect(restored.restored).toBe(2);
     const at = restored.lines.indexOf('    Trips/');
-    expect(restored.lines.slice(at - 1, at + 3)).toEqual(['/b2 Other bookmarks/', '    Trips/', '        Rome\thttps://rome.example.com/', '        Oslo\thttps://oslo.example.com/']);
+    expect(restored.lines.slice(at - 1, at + 3)).toEqual([
+      '/b2 Other bookmarks/',
+      '    Trips/',
+      '        Rome\thttps://rome.example.com/',
+      '        Oslo\thttps://oslo.example.com/',
+    ]);
     const r = planBookmarks(renderBookmarks(api.root, { view: 'both' }), restored.lines.join('\n'), 'both');
     await applyBookmarkPlan(r.ok ? r.plan : (undefined as never), new Map(), api, new MemoryJournal());
     expect(plain(renderBookmarks(api.root, { view: 'both' }).text)).toBe(plain(lines().join('\n')));
@@ -310,7 +363,12 @@ describe('writing bookmarks', () => {
     const l = lines();
     l[2] = l[2]!.replace('Jira', 'J');
     const r = plan(l);
-    const { failures } = await applyBookmarkPlan(r.ok ? r.plan : (undefined as never), rendered().nodes, api, new MemoryJournal());
+    const { failures } = await applyBookmarkPlan(
+      r.ok ? r.plan : (undefined as never),
+      rendered().nodes,
+      api,
+      new MemoryJournal(),
+    );
     expect(failures).toEqual(['update Jira: boom']);
   });
 });
@@ -321,14 +379,18 @@ describe(':export', () => {
     expect(html).toContain('<!DOCTYPE NETSCAPE-Bookmark-file-1>');
     expect(html).toContain('<DT><H3>Work</H3>');
     expect(html).toContain('<DT><A HREF="https://jira.example.com/">Jira</A>');
-    expect(exportHtml([bm('1', 'a<b', 'https://x.com/?a=1&b=2')])).toContain('HREF="https://x.com/?a=1&amp;b=2">a&lt;b</A>');
+    expect(exportHtml([bm('1', 'a<b', 'https://x.com/?a=1&b=2')])).toContain(
+      'HREF="https://x.com/?a=1&amp;b=2">a&lt;b</A>',
+    );
   });
 
   it('marks the bookmarks bar so that browsers import it as their bar', () => {
     expect(exportHtml(tree().children!)).toContain('<DT><H3 PERSONAL_TOOLBAR_FOLDER="true">Bookmarks bar</H3>');
     expect(exportHtml(tree().children!)).toContain('<DT><H3>Other bookmarks</H3>');
     const typed = folder('7', 'Bar', [], { folderType: 'bookmarks-bar' });
-    expect(exportHtml([typed, folder('1', 'Other', [], { folderType: 'other' })])).toMatch(/H3 PERSONAL_TOOLBAR_FOLDER="true">Bar<[^]*<H3>Other</);
+    expect(exportHtml([typed, folder('1', 'Other', [], { folderType: 'other' })])).toMatch(
+      /H3 PERSONAL_TOOLBAR_FOLDER="true">Bar<[^]*<H3>Other</,
+    );
   });
 });
 
@@ -371,7 +433,14 @@ describe('bookmark rewrites', () => {
     );
     const titles = cleanBookmarkUrls(t.text.split('\n'), 0, 9, t.nodes, 'titles', cleanUrl);
     expect(titles.lines[1]).toBe('    /b5 Soup\thttps://x.com/soup?id=2');
-    const urls = cleanBookmarkUrls(['/b1 Bar/', '    /b5 https://x.com/soup?utm_source=n&id=2'], 0, 9, t.nodes, 'urls', cleanUrl);
+    const urls = cleanBookmarkUrls(
+      ['/b1 Bar/', '    /b5 https://x.com/soup?utm_source=n&id=2'],
+      0,
+      9,
+      t.nodes,
+      'urls',
+      cleanUrl,
+    );
     expect(urls.lines[1]).toBe('    /b5 https://x.com/soup?id=2');
     expect(urls.changed).toBe(1);
   });

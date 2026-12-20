@@ -224,7 +224,6 @@ describe('URLs', () => {
 });
 
 describe('errors', () => {
-
   it('rejects indented lines without a group', () => {
     expect(errorsOf((l) => ['    ' + l[0]!.trim(), ...l.slice(1)])[0]?.message).toMatch(/Pinned|no group/);
     expect(errorsOf((l) => [l[0]!, '    ' + l[1]!, ...l.slice(2)])[0]?.message).toMatch(/no group/);
@@ -252,10 +251,16 @@ describe('normalizeUrl', () => {
 
 describe('URLs the browser will not open', () => {
   it('Firefox refuses privileged pages and files, but opens web pages and about:blank', () => {
-    for (const url of ['about:config', 'chrome://browser/content/browser.xhtml', 'file:///tmp/a.txt', 'view-source:https://a.com/']) {
+    for (const url of [
+      'about:config',
+      'chrome://browser/content/browser.xhtml',
+      'file:///tmp/a.txt',
+      'view-source:https://a.com/',
+    ]) {
       expect(firefoxCannotOpen(url)).toMatch(/^Firefox does not let extensions open/);
     }
-    for (const url of ['https://a.com/', 'http://localhost:3000/', 'about:blank']) expect(firefoxCannotOpen(url)).toBeUndefined();
+    for (const url of ['https://a.com/', 'http://localhost:3000/', 'about:blank'])
+      expect(firefoxCannotOpen(url)).toBeUndefined();
   });
 
   // #46: the line passed planning and failed in apply, after other actions had run.
@@ -266,7 +271,9 @@ describe('URLs the browser will not open', () => {
       return result.ok ? [] : result.errors;
     };
     const l = base.text.split('\n');
-    expect(errors([...l, 'about:config'])).toEqual([{ line: l.length, message: 'Firefox does not let extensions open about: pages: "about:config"' }]);
+    expect(errors([...l, 'about:config'])).toEqual([
+      { line: l.length, message: 'Firefox does not let extensions open about: pages: "about:config"' },
+    ]);
     expect(errors([l[0]!, '/2 file:///tmp/a.txt', ...l.slice(2)])[0]?.line).toBe(1);
     expect(errors([...l, 'https://a.com/', 'about:blank'])).toEqual([]);
     // Unchanged tabs on such pages are not checked.

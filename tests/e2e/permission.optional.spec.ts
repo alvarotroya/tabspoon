@@ -24,7 +24,9 @@ test('a denied permission leaves the tab buffer and says how to ask again', asyn
     }) as typeof chrome.permissions.request;
   }, undefined);
   await driver.keys(':e bookmarks<CR>');
-  await expect.poll(() => driver.text('#message')).toContain('Tabspoon needs permission to read and change your bookmarks. :e bookmarks asks again');
+  await expect
+    .poll(() => driver.text('#message'))
+    .toContain('Tabspoon needs permission to read and change your bookmarks. :e bookmarks asks again');
   expect(await driver.text('.tb-status .tb-name')).toBe('tabspoon');
   // Asked once, from the key press, while it still counts as user input.
   expect(await driver.inEditor(() => (window as unknown as { asked: boolean[] }).asked, undefined)).toEqual([true]);

@@ -85,7 +85,10 @@ export function complete(input: string, themes: string[], folders: string[] = []
   const m = /^([a-zA-Z]*)(!?)(\s+)(.*)$/.exec(rest);
   if (!m) {
     if (!/^[a-zA-Z]*$/.test(rest)) return { head: input, items: [] };
-    const items = COMMANDS.filter(([name]) => name.startsWith(rest)).map(([value, , description]) => ({ value, description }));
+    const items = COMMANDS.filter(([name]) => name.startsWith(rest)).map(([value, , description]) => ({
+      value,
+      description,
+    }));
     return { head: range, items };
   }
   const [, name, bang, space, arg] = m;
@@ -96,7 +99,9 @@ export function complete(input: string, themes: string[], folders: string[] = []
   // Folder paths contain spaces, so they match the whole argument, ignoring case.
   const pickPath = (list: string[]) => ({
     head,
-    items: list.filter((v) => v.toLowerCase().startsWith(arg!.toLowerCase())).map((value) => ({ value, description: '' })),
+    items: list
+      .filter((v) => v.toLowerCase().startsWith(arg!.toLowerCase()))
+      .map((value) => ({ value, description: '' })),
   });
   switch (commandOf(name!)) {
     case 'edit':

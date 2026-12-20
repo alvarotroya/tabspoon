@@ -105,8 +105,7 @@ export function plan(
 
     if (pl.kind === 'header') {
       invalidHeader = false;
-      const existing =
-        pl.id !== undefined && baseGroups.has(pl.id) && !seenGroups.has(pl.id) ? pl.id : undefined;
+      const existing = pl.id !== undefined && baseGroups.has(pl.id) && !seenGroups.has(pl.id) ? pl.id : undefined;
       if (existing !== undefined) seenGroups.add(existing);
       open = {
         key: existing !== undefined ? `g${existing}` : `new${pl.line}`,
@@ -195,9 +194,7 @@ export function plan(
     return { ok: false, errors: errors.sort((a, b) => a.line - b.line) };
   }
 
-  const closeIds = base.tabs
-    .filter((t) => !seenTabs.has(t.id) && (!liveTabs || liveTabs.has(t.id)))
-    .map((t) => t.id);
+  const closeIds = base.tabs.filter((t) => !seenTabs.has(t.id) && (!liveTabs || liveTabs.has(t.id))).map((t) => t.id);
 
   const result: Plan = { entries: ordered, groups, closeIds, navigate, changes: [], warnings, ignored };
   result.changes = describe(base, baseTabs, baseGroups, result, groupSizes, current);
@@ -227,7 +224,9 @@ export function readTabLine(
   if (pl.title === renderedTitle || pl.title === renderedUrl) return { titleEdited: false };
   if (urlView && renderedUrl !== undefined) {
     const url = normalizeUrl(pl.title);
-    return url ? { url, titleEdited: false } : { line: pl.line, message: pl.title ? `"${pl.title}" is not a URL` : 'The URL is empty' };
+    return url
+      ? { url, titleEdited: false }
+      : { line: pl.line, message: pl.title ? `"${pl.title}" is not a URL` : 'The URL is empty' };
   }
   const url = /\s/.test(pl.title) ? undefined : normalizeUrl(pl.title);
   return url ? { url, titleEdited: false } : { titleEdited: true };
@@ -384,7 +383,15 @@ export function hasChanges(p: Plan): boolean {
   return p.changes.length > 0;
 }
 
-const SIMPLE: Change['kind'][] = ['move', 'regroup', 'create-group', 'rename-group', 'recolor-group', 'collapse-group', 'remove-group'];
+const SIMPLE: Change['kind'][] = [
+  'move',
+  'regroup',
+  'create-group',
+  'rename-group',
+  'recolor-group',
+  'collapse-group',
+  'remove-group',
+];
 
 /** Whether every change only rearranges tabs or edits groups: nothing closes, opens or loads. */
 export function isSimple(p: Plan): boolean {

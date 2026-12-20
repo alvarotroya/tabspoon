@@ -123,7 +123,10 @@ export function groupByDomain(lines: string[], lookup: Lookup): { lines: string[
   const headerNames = new Map<string, number>();
   parsed.forEach((l, i) => {
     if (!l.header) return;
-    const name = l.raw.replace(/^\s*(?:\/g\d+ )?##/, '').replace(/\([^()]*\)\s*$/, '').trim();
+    const name = l.raw
+      .replace(/^\s*(?:\/g\d+ )?##/, '')
+      .replace(/\([^()]*\)\s*$/, '')
+      .trim();
     if (!headerNames.has(name)) headerNames.set(name, i);
   });
 
@@ -252,13 +255,7 @@ export function lineFields<K>(text: string, id: K, f: Fields<K>, view: View): { 
  * Rewrite existing tab lines from one view to another. A field that was edited stays on the
  * line even when the new view hides it, so no edit is lost.
  */
-export function switchView<K>(
-  lines: string[],
-  f: Fields<K>,
-  from: View,
-  to: View,
-  ids: IdLines<K>,
-): string[] {
+export function switchView<K>(lines: string[], f: Fields<K>, from: View, to: View, ids: IdLines<K>): string[] {
   return lines.map((raw) => {
     const m = ids.pattern.exec(raw);
     if (!m) return raw;
@@ -273,7 +270,8 @@ export function switchView<K>(
   });
 }
 
-const TRACKING = /^(utm_\w+|fbclid|gclid|dclid|gbraid|wbraid|msclkid|mc_cid|mc_eid|igshid|yclid|_hsenc|_hsmi|mkt_tok|ref_src)$/i;
+const TRACKING =
+  /^(utm_\w+|fbclid|gclid|dclid|gbraid|wbraid|msclkid|mc_cid|mc_eid|igshid|yclid|_hsenc|_hsmi|mkt_tok|ref_src)$/i;
 
 /** A URL without tracking parameters, or undefined when there were none. */
 export function cleanUrl(url: string): string | undefined {
@@ -335,7 +333,8 @@ export function parseAddress(arg: string, current: number, count: number): numbe
   const m = /^\s*(\d+|\.|\$)?((?:\s*[+-]\s*\d*)*)\s*$/.exec(arg);
   if (!m || (m[1] === undefined && m[2] === '')) return undefined;
   let line = m[1] === undefined || m[1] === '.' ? current + 1 : m[1] === '$' ? count : Number(m[1]);
-  for (const [, sign, n] of (m[2] ?? '').matchAll(/([+-])\s*(\d*)/g)) line += (sign === '+' ? 1 : -1) * (n === '' ? 1 : Number(n));
+  for (const [, sign, n] of (m[2] ?? '').matchAll(/([+-])\s*(\d*)/g))
+    line += (sign === '+' ? 1 : -1) * (n === '' ? 1 : Number(n));
   return line >= 0 && line <= count ? line : undefined;
 }
 
@@ -343,10 +342,17 @@ export function parseAddress(arg: string, current: number, count: number): numbe
  * :m and :t. Move or copy lines `from`..`to` (0-based) below the first `address` lines.
  * Copying a tab line duplicates the tab on write.
  */
-export function moveLines(lines: string[], from: number, to: number, address: number, copy: boolean): string[] | string {
+export function moveLines(
+  lines: string[],
+  from: number,
+  to: number,
+  address: number,
+  copy: boolean,
+): string[] | string {
   const block = lines.slice(from, to + 1);
   if (copy) return [...lines.slice(0, address), ...block, ...lines.slice(address)];
   if (address > from && address <= to) return 'E134: Cannot move a range of lines into itself';
-  if (address <= from) return [...lines.slice(0, address), ...block, ...lines.slice(address, from), ...lines.slice(to + 1)];
+  if (address <= from)
+    return [...lines.slice(0, address), ...block, ...lines.slice(address, from), ...lines.slice(to + 1)];
   return [...lines.slice(0, from), ...lines.slice(to + 1, address), ...block, ...lines.slice(address)];
 }

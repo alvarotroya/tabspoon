@@ -8,7 +8,7 @@
  */
 
 :where(:root) {
-  --tb-font: ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, Consolas, monospace;
+  --tb-font: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
   --tb-font-size: 14px;
   /* Line height of buffer lines, as a multiple of the font size. */
   --tb-line-height: 2;
@@ -20,6 +20,6 @@
   --tb-radius: 8px;
 }
 
-:where(:root[data-density='compact']) {
+:where(:root[data-density="compact"]) {
   --tb-line-height: 1.6;
 }

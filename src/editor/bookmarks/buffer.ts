@@ -1,14 +1,25 @@
 import type { EditorState, Extension } from '@codemirror/state';
 import type { EditorView } from '@codemirror/view';
 import { hasBookmarks, requestBookmarks } from '../../browser/platform';
-import { applyBookmarkPlan, readBookmarks, storageJournal, watchBookmarks, type BookmarksApi } from '../../browser/bookmarks';
+import {
+  applyBookmarkPlan,
+  readBookmarks,
+  storageJournal,
+  watchBookmarks,
+  type BookmarksApi,
+} from '../../browser/bookmarks';
 import { exportHtml } from '../../core/bookmarks/export';
 import { restoreEntry } from '../../core/bookmarks/journal';
 import { isNewFolder, parseBookmarkLine } from '../../core/bookmarks/parse';
 import { planBookmarks, type BookmarkPlan, type BookmarkSection } from '../../core/bookmarks/plan';
 import { renderBookmarks } from '../../core/bookmarks/render';
 import { BOOKMARK_LINES, bookmarkIdOf } from '../../core/ids';
-import { cleanBookmarkUrls, dedupBookmarkLines, sortBookmarkLines, type BookmarkSortKey } from '../../core/bookmarks/transforms';
+import {
+  cleanBookmarkUrls,
+  dedupBookmarkLines,
+  sortBookmarkLines,
+  type BookmarkSortKey,
+} from '../../core/bookmarks/transforms';
 import { findFolder, findNode } from '../../core/bookmarks/tree';
 import type { BookmarkNode, RenderedBookmarks, TabLookup } from '../../core/bookmarks/types';
 import { normalizeUrl } from '../../core/parse';
@@ -145,7 +156,9 @@ export class BookmarkBuffer {
 
   private render() {
     this.base = renderBookmarks(this.tree!, { view: this.chosenView, rootId: this.rootId });
-    this.texts = (['both', 'titles', 'urls'] as const).map((v) => renderBookmarks(this.tree!, { view: v, rootId: this.rootId }).text);
+    this.texts = (['both', 'titles', 'urls'] as const).map(
+      (v) => renderBookmarks(this.tree!, { view: v, rootId: this.rootId }).text,
+    );
   }
 
   /** Re-read the tree and show it, keeping the cursor line and folds. Needs the buffer on screen. */
@@ -223,7 +236,10 @@ export class BookmarkBuffer {
         view.dispatch({ effects: setBookmarkContext.of(this.context(result.errors)) });
         const first = result.errors[0]!;
         this.env.jumpToLine(first.line);
-        this.env.showMessage(`${plural(result.errors.length, 'error')}. Line ${first.line + 1}: ${first.message}`, 'error');
+        this.env.showMessage(
+          `${plural(result.errors.length, 'error')}. Line ${first.line + 1}: ${first.message}`,
+          'error',
+        );
         return false;
       }
       const p = result.plan;
@@ -232,7 +248,10 @@ export class BookmarkBuffer {
         return true;
       }
       if (this.stale && !force) {
-        this.env.showMessage('W11: Bookmarks changed since the buffer was loaded. :e! reloads (drops your edits), :w! applies anyway', 'error');
+        this.env.showMessage(
+          'W11: Bookmarks changed since the buffer was loaded. :e! reloads (drops your edits), :w! applies anyway',
+          'error',
+        );
         return false;
       }
       if (!(await this.env.confirm(`Apply ${plural(p.changes.length, 'change')} to bookmarks?`, bookmarkSections(p)))) {
@@ -259,7 +278,8 @@ export class BookmarkBuffer {
     if (!this.base) return;
     const from = this.bufferView();
     this.chosenView = next;
-    if (next !== from) this.env.rewrite((lines) => ({ lines: switchView(lines, this.base!, from, next, BOOKMARK_LINES), message: '' }));
+    if (next !== from)
+      this.env.rewrite((lines) => ({ lines: switchView(lines, this.base!, from, next, BOOKMARK_LINES), message: '' }));
     this.env.view().dispatch({ effects: setBookmarkContext.of(this.context()) });
     this.env.saveView(next);
   }
@@ -277,7 +297,10 @@ export class BookmarkBuffer {
       const out = sortBookmarkLines(lines, from, to ?? lines.length - 1, { key, reverse }, this.base!.nodes, view);
       const changed = out.some((l, i) => l !== lines[i]);
       const how = `by ${key}${reverse ? ', reversed' : ''}`;
-      return { lines: out, message: changed ? `Sorted ${how} within each folder, folders first. :w to apply` : `Already sorted ${how}` };
+      return {
+        lines: out,
+        message: changed ? `Sorted ${how} within each folder, folders first. :w to apply` : `Already sorted ${how}`,
+      };
     });
   }
 
@@ -285,7 +308,10 @@ export class BookmarkBuffer {
     const view = this.bufferView();
     this.env.rewrite((lines) => {
       const r = dedupBookmarkLines(lines, from, to ?? lines.length - 1, this.base!.nodes, view, duplicateKey);
-      return { lines: r.lines, message: r.removed ? `Removed ${plural(r.removed, 'duplicate')}. :w to delete them` : 'No duplicates' };
+      return {
+        lines: r.lines,
+        message: r.removed ? `Removed ${plural(r.removed, 'duplicate')}. :w to delete them` : 'No duplicates',
+      };
     });
   }
 
@@ -293,7 +319,12 @@ export class BookmarkBuffer {
     const view = this.bufferView();
     this.env.rewrite((lines) => {
       const r = cleanBookmarkUrls(lines, from, to ?? lines.length - 1, this.base!.nodes, view, cleanUrl);
-      return { lines: r.lines, message: r.changed ? `Removed tracking parameters from ${plural(r.changed, 'URL')}. :w to save them` : 'No tracking parameters' };
+      return {
+        lines: r.lines,
+        message: r.changed
+          ? `Removed tracking parameters from ${plural(r.changed, 'URL')}. :w to save them`
+          : 'No tracking parameters',
+      };
     });
   }
 
@@ -313,7 +344,9 @@ export class BookmarkBuffer {
     this.restoring = entry.time;
     if (first !== -1) this.env.jumpToLine(first);
     const when = new Date(entry.time).toLocaleString();
-    this.env.showMessage(`Restored ${plural(restored, 'bookmark')} deleted ${when}, as new lines (+). :w recreates them`);
+    this.env.showMessage(
+      `Restored ${plural(restored, 'bookmark')} deleted ${when}, as new lines (+). :w recreates them`,
+    );
   }
 
   /** :export: save the bookmarks on screen as a bookmarks HTML file. */
@@ -382,7 +415,9 @@ export class BookmarkBuffer {
   /** Re-apply the context, for example after the window was resized. */
   refreshContext() {
     const view = this.env.view();
-    view.dispatch({ effects: setBookmarkContext.of({ ...view.state.field(bookmarkContext), titleWidth: this.env.titleWidth() }) });
+    view.dispatch({
+      effects: setBookmarkContext.of({ ...view.state.field(bookmarkContext), titleWidth: this.env.titleWidth() }),
+    });
   }
 }
 

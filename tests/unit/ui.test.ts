@@ -30,12 +30,22 @@ function planOf(changes: Change[], extra: Partial<Plan> = {}): Plan {
   };
 }
 
-const nav = (n: number): Change => ({ kind: 'navigate', tabId: n, title: `T${n}`, from: `https://a.com/${n}`, to: `https://b.com/${n}` });
+const nav = (n: number): Change => ({
+  kind: 'navigate',
+  tabId: n,
+  title: `T${n}`,
+  from: `https://a.com/${n}`,
+  to: `https://b.com/${n}`,
+});
 
 describe('confirmation dialog', () => {
   it('lists URL loads with the old and new URL, and warns that they cannot be undone', () => {
     const sections = changeSections(planOf([nav(1)]));
-    expect(sections[0]).toEqual(['Warning', ['Loading a new URL cannot be undone here; unsaved input on those pages is lost'], 'warn']);
+    expect(sections[0]).toEqual([
+      'Warning',
+      ['Loading a new URL cannot be undone here; unsaved input on those pages is lost'],
+      'warn',
+    ]);
     expect(sections[1]).toEqual(['Load a new URL', ['~ T1: https://a.com/1 → https://b.com/1']]);
   });
 
@@ -46,7 +56,9 @@ describe('confirmation dialog', () => {
 
   it('lists ignored title edits by line', () => {
     const p = planOf([], { ignored: [{ line: 2, message: 'Title edits are ignored: "Code"' }] });
-    expect(changeSections(p)).toEqual([['Ignored (tabs cannot be renamed; titles are restored)', ['Line 3: "Code"'], 'warn']]);
+    expect(changeSections(p)).toEqual([
+      ['Ignored (tabs cannot be renamed; titles are restored)', ['Line 3: "Code"'], 'warn'],
+    ]);
   });
 
   it('marks closes and opens, and warns when every tab closes', () => {
@@ -68,10 +80,17 @@ describe('confirmation dialog', () => {
 describe('message after writing', () => {
   it('summarises what happened and how to reopen closed tabs', () => {
     const p = planOf(
-      [{ kind: 'close', tabId: 1, title: 'A' }, nav(2), { kind: 'move', title: 'B' }, { kind: 'rename-group', from: 'a', to: 'b' }],
+      [
+        { kind: 'close', tabId: 1, title: 'A' },
+        nav(2),
+        { kind: 'move', title: 'B' },
+        { kind: 'rename-group', from: 'a', to: 'b' },
+      ],
       { ignored: [{ line: 0, message: '' }] },
     );
-    expect(appliedMessage(p, '⌘⇧T')).toBe('Applied: closed 1, loaded 1, moved 1, 1 group change. Ignored 1 title edit. ⌘⇧T reopens closed tabs');
+    expect(appliedMessage(p, '⌘⇧T')).toBe(
+      'Applied: closed 1, loaded 1, moved 1, 1 group change. Ignored 1 title edit. ⌘⇧T reopens closed tabs',
+    );
   });
 
   it('does not mention reopening when nothing closed', () => {
@@ -87,7 +106,14 @@ describe('dialog keys', () => {
   });
 
   it('confirms with y or Enter and cancels with n, q or Esc', () => {
-    expect(['y', 'Enter', 'n', 'q', 'Escape', 'x'].map(confirmAnswer)).toEqual([true, true, false, false, false, undefined]);
+    expect(['y', 'Enter', 'n', 'q', 'Escape', 'x'].map(confirmAnswer)).toEqual([
+      true,
+      true,
+      false,
+      false,
+      false,
+      undefined,
+    ]);
   });
 
   it('closes help only on q, Esc, Enter or g?', () => {
@@ -136,7 +162,7 @@ describe('uncaught errors', () => {
 
 describe('rejected promises', () => {
   // #43: a failed write, reload or switch showed nothing.
-  it('report the reason\'s message', () => {
+  it("report the reason's message", () => {
     expect(uncaughtMessage(reasonText(new Error('No window with id: 7.')))).toBe('Error: No window with id: 7.');
     expect(reasonText({ message: 'Tabs cannot be edited right now' })).toBe('Tabs cannot be edited right now');
     expect(reasonText('plain')).toBe('plain');

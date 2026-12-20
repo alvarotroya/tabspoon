@@ -25,7 +25,10 @@ export function updateBar(app: EditorApp) {
   const left = span('', 'tb-status-left');
   left.append(span(mode.toUpperCase(), `tb-mode tb-mode-${mode.split(' ')[0]}`));
   left.append(span(modified ? 'tabspoon [+]' : 'tabspoon', 'tb-name'));
-  if (app.stale) left.append(span(`window changed · ${modified ? ':e! reloads, dropping your edits' : 'Ctrl-L reloads'}`, 'tb-stale'));
+  if (app.stale)
+    left.append(
+      span(`window changed · ${modified ? ':e! reloads, dropping your edits' : 'Ctrl-L reloads'}`, 'tb-stale'),
+    );
   left.append(span(VIEW_NAMES[bufferView(app)], 'tb-view'));
   left.append(hints([':w', 'apply', true], ['q', 'close'], ['gd', 'URLs'], ['gD', 'titles'], ['g?', 'help', true]));
   const parts = [plural(base.tabs.length, 'tab'), plural(groups, 'group')];

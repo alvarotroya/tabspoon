@@ -73,7 +73,9 @@ describe('a bookmark line in the tab buffer', () => {
   it('opens the bookmark, even when its title looks like a domain', () => {
     const state: WindowState = {
       windowId: 1,
-      tabs: [{ id: 1, title: 'Home', url: 'https://home.example.com/', pinned: false, active: true, groupId: NO_GROUP }],
+      tabs: [
+        { id: 1, title: 'Home', url: 'https://home.example.com/', pinned: false, active: true, groupId: NO_GROUP },
+      ],
       groups: [],
     };
     const rendered = render(state, { urls: false });
@@ -92,7 +94,9 @@ describe(':dedup', () => {
 
 describe(':cleanurls', () => {
   it('keeps the encoding of the parameters that stay', () => {
-    expect(cleanUrl('https://x.com/?q=a%20b&flag&next=/p/q&utm_source=z')).toBe('https://x.com/?q=a%20b&flag&next=/p/q');
+    expect(cleanUrl('https://x.com/?q=a%20b&flag&next=/p/q&utm_source=z')).toBe(
+      'https://x.com/?q=a%20b&flag&next=/p/q',
+    );
     expect(cleanUrl('https://x.com/?utm_source=z#top')).toBe('https://x.com/#top');
     expect(cleanUrl('https://x.com/?q=1')).toBeUndefined();
   });

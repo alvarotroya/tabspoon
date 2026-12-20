@@ -147,9 +147,7 @@ test('Enter switches to the tab under the cursor', async ({ sw, openTab, openMan
   const closed = page.waitForEvent('close');
   await page.keyboard.press('Enter').catch(() => undefined);
   await closed;
-  await expect
-    .poll(async () => (await sw.evaluate(() => chrome.tabs.query({ active: true })))[0]?.title)
-    .toBe('Alpha');
+  await expect.poll(async () => (await sw.evaluate(() => chrome.tabs.query({ active: true })))[0]?.title).toBe('Alpha');
 });
 
 test('the buffer follows changes made outside while unmodified', async ({ openTab, openManager }) => {

@@ -23,9 +23,15 @@ interface Case<I> {
   input: I;
 }
 
-function corpus<T extends { name: string; view: View; buffer: string[]; expected?: unknown }>(file: string, run: (c: T) => unknown) {
+function corpus<T extends { name: string; view: View; buffer: string[]; expected?: unknown }>(
+  file: string,
+  run: (c: T) => unknown,
+) {
   const at = path.join(import.meta.dirname, 'golden', file);
-  const cases = readFileSync(at, 'utf8').trim().split('\n').map((l) => JSON.parse(l) as T);
+  const cases = readFileSync(at, 'utf8')
+    .trim()
+    .split('\n')
+    .map((l) => JSON.parse(l) as T);
   describe(file, () => {
     for (const c of cases) {
       it(c.name, () => {

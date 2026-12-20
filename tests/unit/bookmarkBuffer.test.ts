@@ -9,7 +9,9 @@ import { FakeApi } from './fakes';
 // chrome.bookmarks calls go to `api`; `fire` calls the change listeners.
 type Listener = (...args: unknown[]) => void;
 const listeners = new Map<string, Listener[]>();
-const event = (name: string) => ({ addListener: (fn: Listener) => listeners.set(name, [...(listeners.get(name) ?? []), fn]) });
+const event = (name: string) => ({
+  addListener: (fn: Listener) => listeners.set(name, [...(listeners.get(name) ?? []), fn]),
+});
 const fire = (name: string) => {
   for (const fn of listeners.get(name) ?? []) fn();
 };
@@ -26,9 +28,16 @@ const storage = new Map<string, unknown>();
     },
   },
   bookmarks: {
-    ...Object.fromEntries((['getTree', 'getSubTree', 'update', 'remove', 'removeTree'] as const).map((m) => [m, (...a: never[]) => (api[m] as (...a: never[]) => unknown)(...a)])),
     ...Object.fromEntries(
-      ['onCreated', 'onRemoved', 'onChanged', 'onMoved', 'onChildrenReordered', 'onImportBegan', 'onImportEnded'].map((n) => [n, event(n)]),
+      (['getTree', 'getSubTree', 'update', 'remove', 'removeTree'] as const).map((m) => [
+        m,
+        (...a: never[]) => (api[m] as (...a: never[]) => unknown)(...a),
+      ]),
+    ),
+    ...Object.fromEntries(
+      ['onCreated', 'onRemoved', 'onChanged', 'onMoved', 'onChildrenReordered', 'onImportBegan', 'onImportEnded'].map(
+        (n) => [n, event(n)],
+      ),
     ),
   },
 };
@@ -70,7 +79,10 @@ beforeEach(async () => {
   api = new FakeApi(named('Jira'));
   app = new EditorApp('', document);
   app.active = 'bookmarks';
-  app.view = new EditorView({ parent: document.body, state: EditorState.create({ extensions: [vim({ status: false })] }) });
+  app.view = new EditorView({
+    parent: document.body,
+    state: EditorState.create({ extensions: [vim({ status: false })] }),
+  });
   buffer = new BookmarkBuffer(
     {
       view: () => app.view,
@@ -178,11 +190,20 @@ describe('writing the bookmarks', () => {
     vi.spyOn(api, 'update').mockRejectedValue(new Error("Can't find bookmark for id."));
     const lines = text().split('\n');
     app.view.dispatch({
-      changes: { from: 0, to: app.view.state.doc.length, insert: lines.filter((l) => !l.includes('Old')).map((l) => l.replace('Jira\t', 'Jira 2\t')).join('\n') },
+      changes: {
+        from: 0,
+        to: app.view.state.doc.length,
+        insert: lines
+          .filter((l) => !l.includes('Old'))
+          .map((l) => l.replace('Jira\t', 'Jira 2\t'))
+          .join('\n'),
+      },
     });
 
     expect(await buffer.write()).toBe(false);
-    expect(reported).toEqual([[["update Jira: Can't find bookmark for id."], '. Older :undowrite history was dropped: storage was full']]);
+    expect(reported).toEqual([
+      [["update Jira: Can't find bookmark for id."], '. Older :undowrite history was dropped: storage was full'],
+    ]);
     expect((storage.get('bookmarkJournal') as unknown[]).length).toBe(1);
     expect(text()).not.toContain('Old');
   });

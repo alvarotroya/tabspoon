@@ -34,10 +34,21 @@ describe('completion on the : line', () => {
   });
 
   it('resolves abbreviations as the Vim library does', () => {
-    expect(['w', 'colo', 'se', 'sor', 'm', 'co', 't', 'cop'].map(commandOf)).toEqual(['write', 'colorscheme', 'set', 'sort', 'move', 'copy', 't', 'copy']);
+    expect(['w', 'colo', 'se', 'sor', 'm', 'co', 't', 'cop'].map(commandOf)).toEqual([
+      'write',
+      'colorscheme',
+      'set',
+      'sort',
+      'move',
+      'copy',
+      't',
+      'copy',
+    ]);
   });
 
   it('cycles through matches and back to the typed text', () => {
-    expect([cycle(-1, 3, 1), cycle(0, 3, 1), cycle(2, 3, 1), cycle(-1, 3, -1), cycle(0, 3, -1)]).toEqual([0, 1, -1, 2, -1]);
+    expect([cycle(-1, 3, 1), cycle(0, 3, 1), cycle(2, 3, 1), cycle(-1, 3, -1), cycle(0, 3, -1)]).toEqual([
+      0, 1, -1, 2, -1,
+    ]);
   });
 });

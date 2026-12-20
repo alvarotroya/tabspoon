@@ -24,7 +24,8 @@ const setSession = StateEffect.define<{ joinFirst: boolean } | null>();
 const session = StateField.define<Session | null>({
   create: () => null,
   update(value, tr) {
-    for (const e of tr.effects) if (e.is(setSession)) value = e.value && { joinFirst: e.value.joinFirst, changed: false };
+    for (const e of tr.effects)
+      if (e.is(setSession)) value = e.value && { joinFirst: e.value.joinFirst, changed: false };
     if (value && tr.docChanged && !value.changed) value = { ...value, changed: true };
     return value;
   },

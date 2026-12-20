@@ -58,7 +58,10 @@ describe('normalizeSettings', () => {
   });
 
   it('fills in a partly stored per-editor field', () => {
-    expect(normalizeSettings({ showUrls: { popup: true } }).showUrls).toEqual({ tab: DEFAULTS.showUrls.tab, popup: true });
+    expect(normalizeSettings({ showUrls: { popup: true } }).showUrls).toEqual({
+      tab: DEFAULTS.showUrls.tab,
+      popup: true,
+    });
   });
 });
 

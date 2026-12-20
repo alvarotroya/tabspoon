@@ -1,4 +1,15 @@
-import { bufferText, expect, group, keys, layout, openPopup, setSettings, tabs, test, triggerShortcut } from './fixtures';
+import {
+  bufferText,
+  expect,
+  group,
+  keys,
+  layout,
+  openPopup,
+  setSettings,
+  tabs,
+  test,
+  triggerShortcut,
+} from './fixtures';
 
 test('replacing every tab with URLs keeps the window', async ({ context, sw, openTab, site }) => {
   await openTab('Alpha');
@@ -19,7 +30,11 @@ test('closing every tab warns that the window closes', async ({ context, sw, ope
   await page.keyboard.press('n');
 });
 
-test('writing is refused when the window was rearranged meanwhile; :w! forces', async ({ sw, openTab, openManager }) => {
+test('writing is refused when the window was rearranged meanwhile; :w! forces', async ({
+  sw,
+  openTab,
+  openManager,
+}) => {
   await openTab('Alpha');
   await openTab('Beta');
   await group(sw, ['Alpha', 'Beta'], 'Orig');
@@ -97,9 +112,12 @@ test('the shortcut in another window keeps unsaved popup edits', async ({ contex
   await openTab('Alpha');
   const page = await openPopup(context, sw);
   await keys(page, 'dd');
-  await sw.evaluate(async (url) => {
-    await chrome.windows.create({ url });
-  }, (await tabs(sw)).find((t) => t.title === 'Alpha')!.url.replace('Alpha', 'Other'));
+  await sw.evaluate(
+    async (url) => {
+      await chrome.windows.create({ url });
+    },
+    (await tabs(sw)).find((t) => t.title === 'Alpha')!.url.replace('Alpha', 'Other'),
+  );
   await expect.poll(async () => (await tabs(sw)).some((t) => t.title === 'Other')).toBe(true);
   await triggerShortcut(sw, 'Other');
   await expect(page.locator('#message')).toContainText('Unsaved changes for the previous window');
@@ -118,7 +136,11 @@ test('two quick opens create one popup', async ({ sw, openTab }) => {
   expect(popups).toBe(1);
 });
 
-test('closing every tab from the editor tab leaves an empty, unmodified buffer', async ({ sw, openTab, openManager }) => {
+test('closing every tab from the editor tab leaves an empty, unmodified buffer', async ({
+  sw,
+  openTab,
+  openManager,
+}) => {
   await openTab('Alpha');
   await openTab('Beta');
   const page = await openManager();
@@ -155,7 +177,12 @@ test('a title change while typing a : command waits for the prompt to close', as
 
 // Found by the applyPlan property test: taking a group's last tab into a new group deletes
 // the old group, which a later header in the same write still pointed at.
-test('a group emptied earlier in the same write is recreated, without a failure', async ({ sw, openTab, openManager, site }) => {
+test('a group emptied earlier in the same write is recreated, without a failure', async ({
+  sw,
+  openTab,
+  openManager,
+  site,
+}) => {
   await openTab('Alpha');
   await openTab('Beta');
   await group(sw, ['Alpha', 'Beta'], 'Old', 'red');

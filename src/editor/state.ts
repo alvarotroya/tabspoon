@@ -15,7 +15,14 @@ export class EditorApp {
   readonly isPopup: boolean;
   /** Popup mode: the window named in the page's URL. */
   readonly requestedWindowId: number | undefined;
-  readonly dom: { message: HTMLElement; confirm: HTMLElement; confirmBody: HTMLElement; confirmTitle: HTMLElement; help: HTMLElement; editor: HTMLElement };
+  readonly dom: {
+    message: HTMLElement;
+    confirm: HTMLElement;
+    confirmBody: HTMLElement;
+    confirmTitle: HTMLElement;
+    help: HTMLElement;
+    editor: HTMLElement;
+  };
 
   /** The window whose tabs are edited. Set during startup. */
   windowId!: number;

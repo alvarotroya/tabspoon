@@ -109,6 +109,10 @@ export function startEditor() {
   const app = new EditorApp(location.search, document);
   window.addEventListener('error', (e) => showMessage(app, uncaughtMessage(e.message), 'error'));
   // Most calls into the browser are not awaited; a failed write, reload or switch shows here.
-  window.addEventListener('unhandledrejection', (e) => showMessage(app, uncaughtMessage(reasonText(e.reason)), 'error'));
-  void main(app).catch((e) => showMessage(app, `Could not load the window: ${e instanceof Error ? e.message : e}`, 'error'));
+  window.addEventListener('unhandledrejection', (e) =>
+    showMessage(app, uncaughtMessage(reasonText(e.reason)), 'error'),
+  );
+  void main(app).catch((e) =>
+    showMessage(app, `Could not load the window: ${e instanceof Error ? e.message : e}`, 'error'),
+  );
 }

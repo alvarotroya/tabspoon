@@ -30,7 +30,8 @@ export class FakeApi implements BookmarksApi {
     return undefined;
   }
   private check(n: BookmarkNode) {
-    if (n.parentId === this.root.id || n.id === this.root.id) throw new Error("Can't modify the root bookmark folders.");
+    if (n.parentId === this.root.id || n.id === this.root.id)
+      throw new Error("Can't modify the root bookmark folders.");
     if (n.unmodifiable) throw new Error("Can't modify managed bookmarks.");
   }
   private detach(n: BookmarkNode) {
@@ -126,7 +127,14 @@ export class FakeWindow implements TabsApi {
     state: WindowState,
     readonly windowId = state.windowId,
   ) {
-    this.tabs = state.tabs.map((t) => ({ id: t.id, groupId: t.groupId, pinned: t.pinned, active: t.active, title: t.title, url: t.url }));
+    this.tabs = state.tabs.map((t) => ({
+      id: t.id,
+      groupId: t.groupId,
+      pinned: t.pinned,
+      active: t.active,
+      title: t.title,
+      url: t.url,
+    }));
     for (const g of state.groups) this.groupInfo.set(g.id, { title: g.title, color: g.color, collapsed: g.collapsed });
   }
 
@@ -184,7 +192,8 @@ export class FakeWindow implements TabsApi {
     const left = this.tabs[index - 1];
     const right = this.tabs[index + 1];
     if (left && right && left.groupId === right.groupId && left.groupId !== NO_GROUP) tab.groupId = left.groupId;
-    else if (tab.groupId !== NO_GROUP && left?.groupId !== tab.groupId && right?.groupId !== tab.groupId) tab.groupId = NO_GROUP;
+    else if (tab.groupId !== NO_GROUP && left?.groupId !== tab.groupId && right?.groupId !== tab.groupId)
+      tab.groupId = NO_GROUP;
     this.dropEmptyGroups();
     this.calls.push('move');
     return tab;

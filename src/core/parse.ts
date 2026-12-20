@@ -107,7 +107,9 @@ const FIREFOX_REFUSED = ['about:', 'chrome:', 'chrome-extension:', 'file:', 'vie
 export function firefoxCannotOpen(url: string): string | undefined {
   if (url === 'about:blank') return undefined;
   const scheme = /^[a-z][a-z0-9+.-]*:/i.exec(url)?.[0].toLowerCase();
-  return scheme && FIREFOX_REFUSED.includes(scheme) ? `Firefox does not let extensions open ${scheme} pages: "${url}"` : undefined;
+  return scheme && FIREFOX_REFUSED.includes(scheme)
+    ? `Firefox does not let extensions open ${scheme} pages: "${url}"`
+    : undefined;
 }
 
 /**

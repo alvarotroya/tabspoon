@@ -12,7 +12,10 @@ export function watchMode(app: EditorApp) {
   app.mode = 'normal';
   app.pendingKeys = '';
   // Linewise operators (dd, yy, >>) take a closed fold as a whole; see the Vim library patch.
-  const hooks = cm as unknown as { foldedEnd: (line: number) => number; openLineIndent: (line: number, after: boolean) => string };
+  const hooks = cm as unknown as {
+    foldedEnd: (line: number) => number;
+    openLineIndent: (line: number, after: boolean) => string;
+  };
   hooks.foldedEnd = (line) => foldedEnd(app.view.state, line);
   // `o` after a folder or group header indents one level, as a child.
   hooks.openLineIndent = (line, after) =>
@@ -78,7 +81,8 @@ export function swapState(app: EditorApp, next: EditorState): EditorState {
       cm.state.dialog = null;
       CodeMirror.signal(cm, 'dialog');
     }
-    for (const mark of Object.values((cm as unknown as { marks: Record<string, { offset: number | null }> }).marks)) mark.offset = null;
+    for (const mark of Object.values((cm as unknown as { marks: Record<string, { offset: number | null }> }).marks))
+      mark.offset = null;
   }
   const previous = app.view.state;
   app.view.setState(next);

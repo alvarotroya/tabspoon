@@ -30,7 +30,12 @@ export async function write(app: EditorApp, force = false): Promise<boolean> {
     const { view, bookmarks } = app;
     const result = planBuffer(
       app.base,
-      { ...app.rendered, urlView: bufferView(app) === 'urls', bookmarkUrl: (id) => bookmarks.base?.nodes.get(id)?.url, cannotOpen },
+      {
+        ...app.rendered,
+        urlView: bufferView(app) === 'urls',
+        bookmarkUrl: (id) => bookmarks.base?.nodes.get(id)?.url,
+        cannotOpen,
+      },
       view.state.doc.toString(),
       current,
     );

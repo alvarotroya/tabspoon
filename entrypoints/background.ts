@@ -103,7 +103,8 @@ async function openTab(windowId: number) {
   }
   if (editor?.id !== undefined) {
     // Remember where to return to on q.
-    if (active?.id !== undefined) await chrome.tabs.sendMessage(editor.id, { type: 'from', tabId: active.id }).catch(() => undefined);
+    if (active?.id !== undefined)
+      await chrome.tabs.sendMessage(editor.id, { type: 'from', tabId: active.id }).catch(() => undefined);
     await chrome.tabs.update(editor.id, { active: true });
     await chrome.windows.update(windowId, { focused: true });
     return;

@@ -7,7 +7,14 @@ import { group, keys, openEditorTab, openPopup, setSettings, test } from './fixt
 for (const theme of ['light', 'tokyonight', 'catppuccin', 'kanagawa', 'rose-pine-dawn', 'gruvbox']) {
   test(`screenshot ${theme}`, async ({ context, sw, openTab }) => {
     await setSettings(sw, { theme });
-    for (const t of ['Inbox (3) - Mail', 'foo/bar: Pull request #42', 'oil.nvim README', 'Vimium wiki', 'Release notes', 'oil.nvim README']) {
+    for (const t of [
+      'Inbox (3) - Mail',
+      'foo/bar: Pull request #42',
+      'oil.nvim README',
+      'Vimium wiki',
+      'Release notes',
+      'oil.nvim README',
+    ]) {
       await openTab(t);
     }
     await group(sw, ['Vimium wiki', 'Release notes'], 'Research', 'cyan');
@@ -16,7 +23,10 @@ for (const theme of ['light', 'tokyonight', 'catppuccin', 'kanagawa', 'rose-pine
       await chrome.tabs.update(t!.id!, { pinned: true });
     });
     const page = await openEditorTab(context, sw, 'oil.nvim README');
-    for (const [width, height] of [[1680, 900], [1280, 800]] as const) {
+    for (const [width, height] of [
+      [1680, 900],
+      [1280, 800],
+    ] as const) {
       await page.setViewportSize({ width, height });
       // Two frames: CodeMirror measures and redraws for the new size.
       await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
@@ -28,7 +38,13 @@ for (const theme of ['light', 'tokyonight', 'catppuccin', 'kanagawa', 'rose-pine
 
 for (const scheme of ['light', 'dark'] as const) {
   test(`screenshot (${scheme})`, async ({ context, sw, openTab }) => {
-    for (const t of ['Inbox (3) - Mail', 'foo/bar: Pull request #42', 'oil.nvim README', 'Vimium wiki', 'Release notes']) {
+    for (const t of [
+      'Inbox (3) - Mail',
+      'foo/bar: Pull request #42',
+      'oil.nvim README',
+      'Vimium wiki',
+      'Release notes',
+    ]) {
       await openTab(t);
     }
     await group(sw, ['oil.nvim README', 'Vimium wiki'], 'Research', 'blue');

@@ -79,7 +79,12 @@ export async function applyPlan(
     const ungroup = targets.filter((w) => !w.group && present.get(w.id)!.groupId !== NO_GROUP).map((w) => w.id);
     if (ungroup.length > 0) await attempt('Ungroup tabs', () => api.ungroup(ungroup));
 
-    await arrange(targets.map((t) => t.id), windowId, api, attempt);
+    await arrange(
+      targets.map((t) => t.id),
+      windowId,
+      api,
+      attempt,
+    );
 
     for (const g of p.groups) {
       const tabIds = targets.filter((w) => w.group === g.key).map((w) => w.id);
@@ -97,7 +102,8 @@ export async function applyPlan(
 
     state = await readWindow(windowId, api);
     if (matches(state.tabs, targets, groupIds)) break;
-    if (round === MAX_ROUNDS - 1) failures.push('Could not fully arrange the tabs. Reload with Ctrl-L to see the result');
+    if (round === MAX_ROUNDS - 1)
+      failures.push('Could not fully arrange the tabs. Reload with Ctrl-L to see the result');
   }
 
   const baseGroups = new Map(base.groups.map((g) => [g.id, g]));
