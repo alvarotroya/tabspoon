@@ -30,6 +30,8 @@ pnpm build:firefox   # production build in .output/firefox-mv3
 
 To load a build by hand, open `chrome://extensions`, turn on Developer mode, choose **Load unpacked** and select `.output/chrome-mv3`. In Firefox, open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on** and select `.output/firefox-mv3/manifest.json`.
 
+To exclude the repository-wide formatting pass from blame, run `git config blame.ignoreRevsFile .git-blame-ignore-revs`.
+
 ## Checks
 
 Run these before opening a pull request. CI runs all of them.
