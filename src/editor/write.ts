@@ -8,15 +8,15 @@ import { confirmPlan, reportFailures, showMessage } from './dialogs';
 import type { EditorApp } from './state';
 import { setContext } from './tabs/decorations';
 import { readTarget, reload } from './tabs/buffer';
-import { bufferView, context, isModified } from './tabs/model';
+import { bufferView, context } from './tabs/model';
 import { appliedMessage, plural } from './ui';
 
 const reopenKey = /Mac/.test(navigator.platform) ? '⌘⇧T' : 'Ctrl+Shift+T';
 
 /** :w in the tab buffer: plan the edits, confirm them and apply them to the window. */
 export async function write(app: EditorApp, force = false): Promise<boolean> {
-  if (app.busy) return false;
-  app.busy = true;
+  if (app.buffers.tabs.busy) return false;
+  app.buffers.tabs.busy = true;
   // Until the write has asked, applied and reloaded; screen readers and the E2E tests wait on it.
   app.dom.editor.setAttribute('aria-busy', 'true');
   try {
@@ -29,9 +29,9 @@ export async function write(app: EditorApp, force = false): Promise<boolean> {
     }
     const { view, bookmarks } = app;
     const result = planBuffer(
-      app.base,
+      app.buffers.tabs.base,
       {
-        ...app.rendered,
+        ...app.buffers.tabs.rendered,
         urlView: bufferView(app) === 'urls',
         bookmarkUrl: (id) => bookmarks.base?.nodes.get(id)?.url,
         cannotOpen,
@@ -55,7 +55,7 @@ export async function write(app: EditorApp, force = false): Promise<boolean> {
       } else showMessage(app, 'No changes');
       return true;
     }
-    if (!force && rearrangedSince(app.base, current)) {
+    if (!force && rearrangedSince(app.buffers.tabs.base, current)) {
       showMessage(
         app,
         'W11: The window was rearranged since the buffer was loaded. :e! reloads (drops your edits), :w! applies anyway',
@@ -69,7 +69,7 @@ export async function write(app: EditorApp, force = false): Promise<boolean> {
       return false;
     }
     const keepTab = cursorTabId(view.state);
-    const { failures } = await applyPlan(p, app.base, app.windowId, app.selfTabId);
+    const { failures } = await applyPlan(p, app.buffers.tabs.base, app.windowId, app.selfTabId);
     // Every tab was closed. In a popup the window closed with them; a tab editor stays.
     if (p.entries.length === 0 && app.selfTabId === undefined) return true;
     await reload(app, { fresh: true, keepTab });
@@ -77,14 +77,14 @@ export async function write(app: EditorApp, force = false): Promise<boolean> {
     else showMessage(app, appliedMessage(p, reopenKey));
     return failures.length === 0;
   } finally {
-    app.busy = false;
+    app.buffers.tabs.busy = false;
     app.dom.editor.removeAttribute('aria-busy');
   }
 }
 
 /** :w in whichever buffer is on screen. */
 export function writeActive(app: EditorApp, force: boolean): Promise<boolean> {
-  return app.active === 'bookmarks' ? app.bookmarks.write(force) : write(app, force);
+  return app.buffers[app.active].write(force);
 }
 
 /** :wa: write each buffer with unsaved changes, then come back to the one on screen. */
@@ -92,10 +92,10 @@ export async function writeAll(app: EditorApp, force: boolean) {
   const start = app.active;
   const results: string[] = [];
   for (const name of ['tabs', 'bookmarks'] as const) {
-    const modified = name === 'tabs' ? isModified(app) : app.bookmarks.loaded && app.bookmarks.isModified();
+    const modified = app.buffers[name].isModified();
     if (!modified) continue;
     await switchTo(app, name, undefined, false, true);
-    const ok = name === 'tabs' ? await write(app, force) : await app.bookmarks.write(force);
+    const ok = await app.buffers[name].write(force);
     // A failed write stays on screen with its errors.
     if (!ok) return false;
     results.push(`${name === 'tabs' ? 'Tabs' : 'Bookmarks'}: ${app.dom.message.textContent}`);

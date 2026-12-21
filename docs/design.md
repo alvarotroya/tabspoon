@@ -185,6 +185,7 @@ src/editor/          the editor page: CodeMirror 6 + @replit/codemirror-vim
   status.ts          status line
   dialogs.ts         message line, confirmation and help dialogs
   cursor.ts          cursor positions across re-renders; rewrite as one undo step
+  buffer.ts          shared Buffer interface and change watching
   buffers.ts         switch between the tab and bookmark buffers
   write.ts           :w and :wa for the tab buffer: plan, confirm, apply
   close.ts           q, Enter on a line, and moving the popup to another window
@@ -195,8 +196,8 @@ src/editor/          the editor page: CodeMirror 6 + @replit/codemirror-vim
   ui.ts              dialog keys, change lists, messages (pure)
   folding.ts         indentation folds and za/zo/zc/zR/zM
   undoGroups.ts      one insert, one undo step
-  tabs/              tab buffer: model (modified, view, stats), buffer (reload, views), decorations
-  bookmarks/         bookmark buffer: buffer (the second buffer behind :e bookmarks), decorations
+  tabs/              TabBuffer and tab model, reload, view switching and decorations
+  bookmarks/         BookmarkBuffer (the second buffer behind :e bookmarks) and decorations
 src/settings.ts      settings in chrome.storage.local
 src/themes.ts        themes
 entrypoints/         page HTML, CSS and startup code
@@ -211,7 +212,7 @@ Permissions: `tabs`, `tabGroups`, `favicon`, `storage` (settings, the bookmark j
 
 ## Bookmark buffer
 
-`:e bookmarks` puts a second buffer in the same editor; the tab buffer's state is parked, with its undo history, and comes back with `:e tabs` or `Ctrl-^`. Vim registers are shared, so `yy` in one buffer and `]p` in the other converts lines: a tab line becomes a bookmark, a bookmark line opens a tab, a group header becomes a folder and the reverse.
+The editor keeps `TabBuffer` and `BookmarkBuffer` in `app.buffers`; shared commands use the active `Buffer` interface. Each retains its own rendered state and parked editor state. `:e bookmarks` puts a second buffer in the same editor; the tab buffer's state is parked, with its undo history, and comes back with `:e tabs` or `Ctrl-^`. Vim registers are shared, so `yy` in one buffer and `]p` in the other converts lines: a tab line becomes a bookmark, a bookmark line opens a tab, a group header becomes a folder and the reverse.
 
 - Lines: `/b123 ` hidden prefix, then `title<TAB>url` like tabs; folders end in `/`. Depth is indentation, 4 spaces per level. Depth 0 is the top folders, which the browser does not let us change. Bookmark ids are digits in Chrome and 12-character GUIDs in Firefox (`/btoolbar_____ `); `src/core/ids.ts` holds the id grammar for every buffer.
 - Firefox separators render as `/b<id> ---`. They can be moved and deleted, not edited or copied, and `:sort` sorts the lines between two separators on their own. `:undowrite` does not bring them back.
