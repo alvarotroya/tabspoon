@@ -1,26 +1,17 @@
 import { Vim } from '@replit/codemirror-vim';
 import { viewOptions } from '../core/render';
-import {
-  cleanUrls,
-  dedupLines,
-  groupByDomain,
-  moveLines,
-  parseAddress,
-  sortLines,
-  type SortKey,
-} from '../core/transforms';
+import { groupByDomain, moveLines, parseAddress, type SortKey } from '../core/transforms';
 import { loadSettings, saveSettings } from '../settings';
 import { SYSTEM_THEME, THEMES, themeById } from '../themes';
 import { alternate, switchTo } from './buffers';
-import { close, goToTab } from './close';
+import { close } from './close';
 import { rewrite } from './cursor';
 import { showHelp, showMessage } from './dialogs';
 import { foldCommands, foldedEnd } from './folding';
 import { setNumbers } from './setup';
 import type { EditorApp } from './state';
 import { updateBar } from './status';
-import { reload, setField, toggleField } from './tabs/buffer';
-import { bufferView, isModified, lookup } from './tabs/model';
+import { lookup } from './tabs/model';
 import { plural } from './ui';
 import { writeActive, writeAll } from './write';
 
@@ -32,7 +23,7 @@ function range(p: { line?: number; lineEnd?: number }): [number, number | undefi
 
 /** Ex commands, options, actions and key mappings, registered once with the Vim library. */
 export function defineVimCommands(app: EditorApp) {
-  const { bookmarks } = app;
+  const { bookmarks } = app.buffers;
   const lookupTab = lookup(app);
   const bang = (p: { input: string; argString?: string }) => p.input.includes('!') || !!p.argString?.includes('!');
   const tabsOnly = (what: string) => {
@@ -57,14 +48,10 @@ export function defineVimCommands(app: EditorApp) {
     const m = /^(?:bookmarks?|bm)(?:\/(.*))?$/i.exec(arg);
     if (m) return void switchTo(app, 'bookmarks', m[1] ?? (app.active === 'bookmarks' ? '' : undefined), bang(p));
     if (arg) return showMessage(app, `E32: :e takes tabs, bookmarks, bookmarks/folder or #, not "${arg}"`, 'error');
-    if (app.active === 'bookmarks') {
-      if (bookmarks.isModified() && !bang(p))
-        return showMessage(app, 'E37: No write since last change (add ! to override)', 'error');
-      return void bookmarks.reload(true).then(() => showMessage(app, 'Reloaded'));
-    }
-    if (isModified(app) && !bang(p)) {
-      showMessage(app, 'E37: No write since last change (add ! to override)', 'error');
-    } else void reload(app, { fresh: true }).then(() => showMessage(app, 'Reloaded'));
+    const buffer = app.buffers[app.active];
+    if (buffer.isModified() && !bang(p))
+      return showMessage(app, 'E37: No write since last change (add ! to override)', 'error');
+    void buffer.reload(true).then(() => showMessage(app, 'Reloaded'));
   });
   Vim.defineEx('bm', 'bm', (_cm, p) => void switchTo(app, 'bookmarks', (p.argString ?? '').trim() || undefined));
   Vim.defineEx('undowrite', 'undow', () => !bookmarksOnly(':undowrite') && void bookmarks.undoWrite());
@@ -75,15 +62,7 @@ export function defineVimCommands(app: EditorApp) {
       args === '' ? 'title' : (['title', 'url', 'domain'] as const).find((k) => k === args);
     if (!key) return showMessage(app, 'Usage: :sort[!] [title|url|domain]', 'error');
     const [from, to] = range(p);
-    if (app.active === 'bookmarks') return bookmarks.sort(from, to, key, bang(p));
-    rewrite(app, (lines) => {
-      const out = sortLines(lines, from, to ?? lines.length - 1, { key, reverse: bang(p) }, lookupTab);
-      const how = `by ${key}${bang(p) ? ', reversed' : ''}`;
-      return {
-        lines: out,
-        message: out.some((l, i) => l !== lines[i]) ? `Sorted ${how}. :w to apply` : `Already sorted ${how}`,
-      };
-    });
+    app.buffers[app.active].sort(from, to, key, bang(p));
   });
   Vim.defineEx('groupby', 'groupb', (_cm, p) => {
     if (tabsOnly(':groupby')) return;
@@ -101,30 +80,11 @@ export function defineVimCommands(app: EditorApp) {
   });
   Vim.defineEx('dedup', 'ded', (_cm, p) => {
     const [from, to] = range(p);
-    if (app.active === 'bookmarks') return bookmarks.dedup(from, to);
-    rewrite(app, (lines) => {
-      const r = dedupLines(lines, from, to ?? lines.length - 1, lookupTab);
-      return {
-        lines: r.lines,
-        message: r.removed
-          ? `Removed ${r.removed} duplicate${r.removed === 1 ? '' : 's'}. :w to close them`
-          : 'No duplicates',
-      };
-    });
+    app.buffers[app.active].dedup(from, to);
   });
   Vim.defineEx('cleanurls', 'cleanu', (_cm, p) => {
     const [from, to] = range(p);
-    if (app.active === 'bookmarks') return bookmarks.cleanUrls(from, to);
-    const v = bufferView(app);
-    rewrite(app, (lines) => {
-      const r = cleanUrls(lines, from, to ?? lines.length - 1, lookupTab, v);
-      return {
-        lines: r.lines,
-        message: r.changed
-          ? `Removed tracking parameters from ${plural(r.changed, 'URL')}. :w to load them`
-          : 'No tracking parameters',
-      };
-    });
+    app.buffers[app.active].cleanUrls(from, to);
   });
   const moveOrCopy =
     (copy: boolean) =>
@@ -156,10 +116,8 @@ export function defineVimCommands(app: EditorApp) {
   Vim.defineEx('help', 'h', () => void showHelp(app));
   for (const field of ['urls', 'titles'] as const) {
     Vim.defineOption(field, undefined, 'boolean', [], (value?: boolean, cm?: unknown) => {
-      if (value === undefined)
-        return viewOptions(app.active === 'bookmarks' ? bookmarks.bufferView() : bufferView(app))[field] !== false;
-      if (cm && app.active === 'bookmarks') bookmarks.setField(field, value);
-      else if (cm) setField(app, field, value);
+      if (value === undefined) return viewOptions(app.buffers[app.active].bufferView())[field] !== false;
+      if (cm) app.buffers[app.active].setField(field, value);
       return undefined;
     });
   }
@@ -188,22 +146,21 @@ export function defineVimCommands(app: EditorApp) {
     void saveSettings({ theme: name });
   });
   const toggle = (field: 'urls' | 'titles') => {
-    if (app.active === 'tabs') return toggleField(app, field);
-    bookmarks.setField(field, !viewOptions(bookmarks.bufferView())[field]);
+    const buffer = app.buffers[app.active];
+    buffer.setField(field, !viewOptions(buffer.bufferView())[field]);
     updateBar(app);
   };
-  Vim.defineAction('tbGoToTab', () =>
-    app.active === 'tabs' ? void goToTab(app) : bookmarks.enter(() => foldCommands.za(app.view)),
-  );
+  Vim.defineAction('tbGoToTab', () => app.buffers[app.active].enter(() => foldCommands.za(app.view)));
   Vim.defineAction('tbClose', () => close(app));
   Vim.defineAction('tbHelp', () => void showHelp(app));
   Vim.defineAction('tbToggleUrls', () => toggle('urls'));
   Vim.defineAction('tbToggleTitles', () => toggle('titles'));
   Vim.defineAction('tbAlternate', () => alternate(app));
   Vim.defineAction('tbReload', () => {
-    const modified = app.active === 'tabs' ? isModified(app) : bookmarks.isModified();
+    const buffer = app.buffers[app.active];
+    const modified = buffer.isModified();
     if (modified) showMessage(app, 'Unsaved changes. Use :e! to discard them and reload', 'error');
-    else void (app.active === 'tabs' ? reload(app) : bookmarks.reload()).then(() => showMessage(app, 'Reloaded'));
+    else void buffer.reload().then(() => showMessage(app, 'Reloaded'));
   });
   for (const [keys, run] of Object.entries(foldCommands)) {
     Vim.defineAction(`tbFold${keys}`, () => void run(app.view));

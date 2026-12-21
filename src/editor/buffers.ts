@@ -18,13 +18,13 @@ export async function switchTo(
   force = false,
   quiet = false,
 ) {
-  const { bookmarks } = app;
+  const { bookmarks } = app.buffers;
   if (name === 'tabs') {
     if (app.active === 'tabs') return;
     await afterVimCommand();
     app.active = 'tabs';
-    bookmarks.parked = swapState(app, app.parkedTabs!);
-    app.parkedTabs = undefined;
+    bookmarks.parked = swapState(app, app.buffers.tabs.parked!);
+    app.buffers.tabs.parked = undefined;
   } else if (!bookmarks.loaded || path !== undefined) {
     if (app.active === 'bookmarks' && bookmarks.isModified() && !force) {
       return showMessage(app, 'E37: No write since last change (add ! to override)', 'error');
@@ -42,21 +42,21 @@ export async function switchTo(
     const state = await bookmarks.open(path || undefined);
     if (typeof state === 'string') return showMessage(app, state, 'error');
     const previous = swapState(app, state);
-    if (app.active === 'tabs') app.parkedTabs = previous;
+    if (app.active === 'tabs') app.buffers.tabs.parked = previous;
     app.active = 'bookmarks';
     app.view.dispatch({ selection: EditorSelection.cursor(cursorAt(app.view.state.doc, 0)) });
   } else {
     if (app.active === 'bookmarks') return;
     await afterVimCommand();
     app.active = 'bookmarks';
-    app.parkedTabs = swapState(app, bookmarks.parked!);
+    app.buffers.tabs.parked = swapState(app, bookmarks.parked!);
     bookmarks.parked = undefined;
   }
   updateBar(app);
   app.dom.help.dataset.buffer = app.active;
   app.view.focus();
   if (!quiet) showMessage(app, app.active === 'tabs' ? 'Tabs' : `${bookmarks.name()}: Ctrl-^ goes back to tabs`);
-  if (app.active === 'tabs' && app.stale && !isModified(app)) await reload(app);
+  if (app.active === 'tabs' && app.buffers.tabs.stale && !isModified(app)) await reload(app);
 }
 
 /**

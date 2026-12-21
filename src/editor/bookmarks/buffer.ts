@@ -1,3 +1,4 @@
+import { watchChanges, type Buffer } from '../buffer';
 import type { EditorState, Extension } from '@codemirror/state';
 import type { EditorView } from '@codemirror/view';
 import { hasBookmarks, requestBookmarks } from '../../browser/platform';
@@ -63,7 +64,17 @@ const SECTIONS: BookmarkSection[] = ['Create', 'Move', 'Rename', 'Change URL', '
 /** Fold folders below the top level when the buffer first opens. */
 const isDeepFolder = (line: string) => /^ {4,}/.test(line) && line.endsWith('/') && bookmarkIdOf(line) !== undefined;
 
-export class BookmarkBuffer {
+export class BookmarkBuffer implements Buffer {
+  get label() {
+    return this.name();
+  }
+  readonly changedLabel = 'bookmarks';
+  readonly hints: [string, string, boolean?][] = [
+    [':w', 'apply', true],
+    ['Ctrl-^', 'tabs'],
+    ['za', 'fold'],
+    ['g?', 'help', true],
+  ];
   tree?: BookmarkNode;
   base?: RenderedBookmarks;
   /** The buffer as rendered in each view; any of them counts as unmodified. */
@@ -199,26 +210,14 @@ export class BookmarkBuffer {
   private listen() {
     if (this.listening) return;
     this.listening = true;
-    let timer: number | undefined;
-    const markStale = () => {
-      this.stale = true;
-      this.env.updateBar();
-    };
-    const settle = () => {
-      // A write is running; the reload after it clears the mark.
-      if (this.busy || !this.env.active() || this.isModified()) return markStale();
-      if (this.env.vimIdle()) return void this.reload();
-      markStale();
-      this.env.whenVimIdle(schedule);
-    };
-    const schedule = () => {
-      clearTimeout(timer);
-      timer = window.setTimeout(settle, 150);
-    };
+    const scheduleChange = watchChanges(this, {
+      active: () => this.env.active(),
+      updateBar: () => this.env.updateBar(),
+      vimIdle: () => this.env.vimIdle(),
+      whenVimIdle: (fn) => this.env.whenVimIdle(fn),
+    });
     const changed = () => {
-      if (this.importing) return;
-      if (this.busy) return markStale();
-      schedule();
+      if (!this.importing) scheduleChange();
     };
     watchBookmarks(changed, (importing) => {
       this.importing = importing;
@@ -385,17 +384,17 @@ export class BookmarkBuffer {
   }
 
   /** Counts for the status line. */
-  stats(): { bookmarks: number; folders: number; dup: number } {
-    const s = this.state();
+  stats(): { parts: string[] } {
+    const base = this.base;
+    const doc = base ? this.state()?.doc : undefined;
     let bookmarks = 0;
     let folders = 0;
     const counts = new Map<string, number>();
-    if (!s || !this.base) return { bookmarks, folders, dup: 0 };
     const view = this.bufferView();
-    for (let i = 1; i <= s.doc.lines; i++) {
-      const raw = s.doc.line(i).text;
+    for (let i = 1; base && doc && i <= doc.lines; i++) {
+      const raw = doc.line(i).text;
       const m = BOOKMARK_LINES.pattern.exec(raw);
-      const info = m ? this.base.nodes.get(m[2]!) : undefined;
+      const info = m ? base.nodes.get(m[2]!) : undefined;
       if (info?.folder) {
         folders++;
         continue;
@@ -409,7 +408,9 @@ export class BookmarkBuffer {
     }
     let dup = 0;
     for (const n of counts.values()) if (n > 1) dup += n;
-    return { bookmarks, folders, dup };
+    const parts = [plural(bookmarks, 'bookmark'), plural(folders, 'folder')];
+    if (dup) parts.push(`${dup} dup`);
+    return { parts };
   }
 
   /** Re-apply the context, for example after the window was resized. */

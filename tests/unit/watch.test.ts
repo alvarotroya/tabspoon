@@ -45,7 +45,7 @@ beforeEach(() => {
   reload.mockClear();
   app = new EditorApp('', document);
   app.windowId = 1;
-  app.renderedTexts = [doc];
+  app.buffers.tabs.renderedTexts = [doc];
   app.view = new EditorView({
     parent: document.body,
     state: EditorState.create({ doc, extensions: [vim({ status: false })] }),
@@ -78,7 +78,7 @@ describe('watching the window', () => {
     expect(vimIdle(app)).toBe(true);
     titleChanged();
     expect(reload).toHaveBeenCalledTimes(1);
-    expect(app.stale).toBe(false);
+    expect(app.buffers.tabs.stale).toBe(false);
   });
 
   it('ignores other windows', () => {
@@ -94,7 +94,7 @@ describe('watching the window', () => {
     expect(vimIdle(app)).toBe(false);
     titleChanged();
     expect(reload).not.toHaveBeenCalled();
-    expect(app.stale).toBe(true);
+    expect(app.buffers.tabs.stale).toBe(true);
     expect(getCM(app.view)!.state.dialog).toBeTruthy();
 
     keys('Escape');
@@ -108,7 +108,7 @@ describe('watching the window', () => {
     expect(app.pendingKeys).not.toBe('');
     titleChanged();
     expect(reload).not.toHaveBeenCalled();
-    expect(app.stale).toBe(true);
+    expect(app.buffers.tabs.stale).toBe(true);
 
     keys('Escape');
     vi.advanceTimersByTime(200);
@@ -119,23 +119,23 @@ describe('watching the window', () => {
     app.view.dispatch({ changes: { from: 4, insert: 'X' } });
     titleChanged();
     expect(reload).not.toHaveBeenCalled();
-    expect(app.stale).toBe(true);
+    expect(app.buffers.tabs.stale).toBe(true);
   });
 
   // #44: events while a write was busy (its confirmation dialog open) were dropped.
   it('marks the buffer stale for changes during a write', () => {
-    app.busy = true;
+    app.buffers.tabs.busy = true;
     fire('tabs.onRemoved', 5, { windowId: 1 });
     vi.advanceTimersByTime(200);
-    expect(app.stale).toBe(true);
+    expect(app.buffers.tabs.stale).toBe(true);
     expect(reload).not.toHaveBeenCalled();
   });
 
   it('marks the buffer stale when a write starts before a pending reload runs', () => {
     fire('tabs.onRemoved', 5, { windowId: 1 });
-    app.busy = true;
+    app.buffers.tabs.busy = true;
     vi.advanceTimersByTime(200);
-    expect(app.stale).toBe(true);
+    expect(app.buffers.tabs.stale).toBe(true);
     expect(reload).not.toHaveBeenCalled();
   });
 });

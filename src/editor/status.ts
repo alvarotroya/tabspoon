@@ -1,8 +1,6 @@
 import type { Panel } from '@codemirror/view';
 import type { View } from '../core/render';
 import type { EditorApp } from './state';
-import { bufferStats, bufferView, isModified } from './tabs/model';
-import { plural } from './ui';
 
 const VIEW_NAMES: Record<View, string> = { both: 'titles+urls', titles: 'titles', urls: 'urls' };
 
@@ -16,49 +14,24 @@ function span(text: string, cls: string) {
 /** Redraw the status line for the buffer on screen. */
 export function updateBar(app: EditorApp) {
   if (!app.statusDom || !app.view) return;
-  if (app.active === 'bookmarks') return updateBookmarkBar(app);
-  const { base, view, mode } = app;
-  const groups = new Set(base.tabs.map((t) => t.groupId).filter((g) => g !== -1)).size;
-  const { dup, edited } = bufferStats(app);
+  const buffer = app.buffers[app.active];
+  const { view, mode } = app;
+  const modified = buffer.isModified();
   const line = view.state.doc.lineAt(view.state.selection.main.head).number;
-  const modified = isModified(app);
   const left = span('', 'tb-status-left');
   left.append(span(mode.toUpperCase(), `tb-mode tb-mode-${mode.split(' ')[0]}`));
-  left.append(span(modified ? 'tabspoon [+]' : 'tabspoon', 'tb-name'));
-  if (app.stale)
-    left.append(
-      span(`window changed · ${modified ? ':e! reloads, dropping your edits' : 'Ctrl-L reloads'}`, 'tb-stale'),
-    );
-  left.append(span(VIEW_NAMES[bufferView(app)], 'tb-view'));
-  left.append(hints([':w', 'apply', true], ['q', 'close'], ['gd', 'URLs'], ['gD', 'titles'], ['g?', 'help', true]));
-  const parts = [plural(base.tabs.length, 'tab'), plural(groups, 'group')];
-  if (dup) parts.push(`${dup} dup`);
-  if (edited) parts.push(`~${edited}`);
+  left.append(span(buffer.label + (modified ? ' [+]' : ''), 'tb-name'));
+  if (buffer.stale) {
+    const how = modified ? ':e! reloads, dropping your edits' : 'Ctrl-L reloads';
+    left.append(span(`${buffer.changedLabel} changed · ${how}`, 'tb-stale'));
+  }
+  left.append(span(VIEW_NAMES[buffer.bufferView()], 'tb-view'));
+  left.append(hints(...buffer.hints));
+  const parts = buffer.stats().parts;
   parts.push(`${line}/${view.state.doc.lines}`);
   const right = span(parts.join(' · '), 'tb-status-right');
   if (app.pendingKeys) right.prepend(span(app.pendingKeys, 'tb-pending'));
   app.statusDom.replaceChildren(left, right);
-}
-
-function updateBookmarkBar(app: EditorApp) {
-  const { bookmarks, view, mode } = app;
-  const { bookmarks: count, folders, dup } = bookmarks.stats();
-  const line = view.state.doc.lineAt(view.state.selection.main.head).number;
-  const left = span('', 'tb-status-left');
-  left.append(span(mode.toUpperCase(), `tb-mode tb-mode-${mode.split(' ')[0]}`));
-  left.append(span(bookmarks.name() + (bookmarks.isModified() ? ' [+]' : ''), 'tb-name'));
-  if (bookmarks.stale) {
-    const how = bookmarks.isModified() ? ':e! reloads, dropping your edits' : 'Ctrl-L reloads';
-    left.append(span(`bookmarks changed · ${how}`, 'tb-stale'));
-  }
-  left.append(span(VIEW_NAMES[bookmarks.bufferView()], 'tb-view'));
-  left.append(hints([':w', 'apply', true], ['Ctrl-^', 'tabs'], ['za', 'fold'], ['g?', 'help', true]));
-  const parts = [plural(count, 'bookmark'), plural(folders, 'folder')];
-  if (dup) parts.push(`${dup} dup`);
-  parts.push(`${line}/${view.state.doc.lines}`);
-  const right = span(parts.join(' · '), 'tb-status-right');
-  if (app.pendingKeys) right.prepend(span(app.pendingKeys, 'tb-pending'));
-  app.statusDom!.replaceChildren(left, right);
 }
 
 /** The status line, as a CodeMirror panel under the buffer. */

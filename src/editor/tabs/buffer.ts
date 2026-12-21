@@ -36,14 +36,14 @@ export async function readTarget(app: EditorApp): Promise<WindowState> {
 export async function reload(app: EditorApp, { fresh = false, keepTab }: { fresh?: boolean; keepTab?: number } = {}) {
   if (app.view && app.active !== 'tabs') {
     // The tab buffer is parked; it re-renders when it comes back on screen.
-    app.stale = true;
+    app.buffers.tabs.stale = true;
     return;
   }
   const docBefore = app.view?.state.doc;
   const next = await readTarget(app);
   if (!fresh && app.view && app.view.state.doc !== docBefore) {
     // The user edited while the window was being read; keep their edit.
-    app.stale = true;
+    app.buffers.tabs.stale = true;
     updateBar(app);
     return;
   }
@@ -55,18 +55,20 @@ export async function reload(app: EditorApp, { fresh = false, keepTab }: { fresh
     at = { ref: active === undefined ? undefined : { kind: 'tab', id: active }, line: 0 };
   }
   // Keep the view, as switched or undone in the buffer.
-  if (app.view && !fresh && app.view.state.doc.length > 0) app.chosenView = bufferView(app);
-  app.base = next;
-  app.renderedTexts = (['both', 'titles', 'urls'] as const).map((v) => render(app.base, viewOptions(v)).text);
-  app.rendered = render(app.base, viewOptions(app.chosenView));
-  app.stale = false;
-  const line = lineOf(app.rendered, at);
+  if (app.view && !fresh && app.view.state.doc.length > 0) app.buffers.tabs.chosenView = bufferView(app);
+  app.buffers.tabs.base = next;
+  app.buffers.tabs.renderedTexts = (['both', 'titles', 'urls'] as const).map(
+    (v) => render(app.buffers.tabs.base, viewOptions(v)).text,
+  );
+  app.buffers.tabs.rendered = render(app.buffers.tabs.base, viewOptions(app.buffers.tabs.chosenView));
+  app.buffers.tabs.stale = false;
+  const line = lineOf(app.buffers.tabs.rendered, at);
 
   if (!app.view) {
-    app.view = new EditorView({ parent: app.dom.editor, state: createState(app, app.rendered.text, 0) });
+    app.view = new EditorView({ parent: app.dom.editor, state: createState(app, app.buffers.tabs.rendered.text, 0) });
     watchMode(app);
-  } else if (fresh || app.view.state.doc.toString() !== app.rendered.text) {
-    swapState(app, createState(app, app.rendered.text, 0));
+  } else if (fresh || app.view.state.doc.toString() !== app.buffers.tabs.rendered.text) {
+    swapState(app, createState(app, app.buffers.tabs.rendered.text, 0));
   }
   const view = app.view;
   view.dispatch({
@@ -86,10 +88,13 @@ const VIEW_MESSAGES: Record<View, string> = {
 /** Switch views as one undoable edit; a field that was edited stays on its line. */
 function setView(app: EditorApp, next: View) {
   const from = bufferView(app);
-  app.chosenView = next;
-  app.rendered = render(app.base, viewOptions(next));
+  app.buffers.tabs.chosenView = next;
+  app.buffers.tabs.rendered = render(app.buffers.tabs.base, viewOptions(next));
   if (next !== from)
-    rewrite(app, (lines) => ({ lines: switchView(lines, app.rendered, from, next, TAB_LINES), message: '' }));
+    rewrite(app, (lines) => ({
+      lines: switchView(lines, app.buffers.tabs.rendered, from, next, TAB_LINES),
+      message: '',
+    }));
   app.view.dispatch({ effects: setContext.of(context(app)) });
   updateBar(app);
   showMessage(app, VIEW_MESSAGES[next]);
@@ -107,8 +112,4 @@ export function setField(app: EditorApp, field: 'urls' | 'titles', on: boolean) 
   const next = { urls: o.urls, titles: o.titles ?? true, [field]: on };
   if (!next.urls && !next.titles) next[field === 'urls' ? 'titles' : 'urls'] = true;
   setView(app, viewOf(next));
-}
-
-export function toggleField(app: EditorApp, field: 'urls' | 'titles') {
-  setField(app, field, !viewOptions(bufferView(app))[field]);
 }

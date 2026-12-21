@@ -19,9 +19,7 @@ export function watchMode(app: EditorApp) {
   hooks.foldedEnd = (line) => foldedEnd(app.view.state, line);
   // `o` after a folder or group header indents one level, as a child.
   hooks.openLineIndent = (line, after) =>
-    openLineIndent(app.view.state, line, after, (text) =>
-      app.active === 'bookmarks' ? app.bookmarks.isFolderLine(text) : /^\s*\/g\d+ /.test(text),
-    );
+    openLineIndent(app.view.state, line, after, (text) => app.buffers[app.active].isFolderLine(text));
   cm.on('vim-mode-change', (e: { mode: string; subMode?: string }) => {
     app.mode = e.mode + (e.subMode === 'linewise' ? ' line' : e.subMode === 'blockwise' ? ' block' : '');
     updateBar(app);

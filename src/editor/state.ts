@@ -1,9 +1,8 @@
-import type { EditorState } from '@codemirror/state';
 import type { EditorView } from '@codemirror/view';
-import type { Rendered, View } from '../core/render';
-import type { WindowState } from '../core/types';
 import { DEFAULTS, type Settings } from '../settings';
 import type { BookmarkBuffer } from './bookmarks/buffer';
+import { createBookmarkBuffer } from './bookmarkFactory';
+import { TabBuffer } from './tabs/tabBuffer';
 
 export type Numbers = 'off' | 'absolute' | 'relative';
 
@@ -40,27 +39,16 @@ export class EditorApp {
   mode = 'normal';
   pendingKeys = '';
   statusDom: HTMLElement | undefined;
-  busy = false;
   closing = false;
   /** Called once Vim is next idle; see whenVimIdle. */
   idleWaiters = new Set<() => void>();
 
-  /** The state the tab buffer was last rendered from. */
-  base!: WindowState;
-  rendered!: Rendered;
-  /** The tab buffer as rendered in each view; any of them counts as unmodified. */
-  renderedTexts: string[] = [];
-  /** The view last chosen; the buffer itself decides after an undo, see bufferView. */
-  chosenView: View = 'both';
-  /** The window changed since the tab buffer was rendered. */
-  stale = false;
-
-  /** Which buffer is on screen. The other one keeps its state in `parkedTabs` or `bookmarks.parked`. */
+  /** Which buffer is on screen. */
   active: 'tabs' | 'bookmarks' = 'tabs';
-  parkedTabs: EditorState | undefined;
-  bookmarks!: BookmarkBuffer;
+  readonly buffers: { tabs: TabBuffer; bookmarks: BookmarkBuffer };
 
   constructor(search: string, doc: Document) {
+    this.buffers = { tabs: new TabBuffer(this), bookmarks: createBookmarkBuffer(this) };
     const params = new URLSearchParams(search);
     this.isPopup = params.has('window');
     this.requestedWindowId = Number(params.get('window')) || undefined;
