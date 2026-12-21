@@ -187,6 +187,7 @@ src/editor/          the editor page: CodeMirror 6 + @replit/codemirror-vim
   cursor.ts          cursor positions across re-renders; rewrite as one undo step
   buffer.ts          shared Buffer interface and change watching
   buffers.ts         switch between the tab and bookmark buffers
+  bookmarkFactory.ts the BookmarkBuffer and the env it gets from the page
   write.ts           :w and :wa for the tab buffer: plan, confirm, apply
   close.ts           q, Enter on a line, and moving the popup to another window
   exCommands.ts      Ex commands, options and key mappings

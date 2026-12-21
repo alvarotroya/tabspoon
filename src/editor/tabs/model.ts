@@ -21,7 +21,7 @@ export function isModified(app: EditorApp): boolean {
 
 /** Whether either buffer has unsaved changes. */
 export function anyModified(app: EditorApp): boolean {
-  return isModified(app) || (app.bookmarks?.loaded === true && app.bookmarks.isModified());
+  return isModified(app) || (app.buffers.bookmarks.loaded === true && app.buffers.bookmarks.isModified());
 }
 
 /** The view the tab buffer is in, which follows undo and redo of a view switch. */

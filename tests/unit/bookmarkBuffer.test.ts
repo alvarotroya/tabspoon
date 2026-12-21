@@ -105,7 +105,7 @@ beforeEach(async () => {
     },
     () => {},
   );
-  app.bookmarks = buffer;
+  app.buffers.bookmarks = buffer;
   const state = await buffer.open();
   if (typeof state === 'string') throw new Error(state);
   swapState(app, state);

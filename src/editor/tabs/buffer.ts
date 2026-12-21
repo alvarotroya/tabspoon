@@ -113,7 +113,3 @@ export function setField(app: EditorApp, field: 'urls' | 'titles', on: boolean) 
   if (!next.urls && !next.titles) next[field === 'urls' ? 'titles' : 'urls'] = true;
   setView(app, viewOf(next));
 }
-
-export function toggleField(app: EditorApp, field: 'urls' | 'titles') {
-  setField(app, field, !viewOptions(bufferView(app))[field]);
-}

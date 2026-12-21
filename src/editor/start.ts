@@ -21,7 +21,7 @@ async function main(app: EditorApp) {
     app.settings = next;
     applyLook(next);
     if (app.view && app.active === 'tabs') app.view.dispatch({ effects: setContext.of(context(app)) });
-    else if (app.view) app.bookmarks.refreshContext();
+    else if (app.view) app.buffers.bookmarks.refreshContext();
   });
   const self = await chrome.tabs.getCurrent();
   app.windowId = app.requestedWindowId || self?.windowId || (await chrome.windows.getCurrent()).id!;
@@ -29,7 +29,7 @@ async function main(app: EditorApp) {
   app.popupWindowId = self?.windowId;
   defineVimCommands(app);
   setupCompletion(app);
-  void app.bookmarks.peek();
+  void app.buffers.bookmarks.peek();
   await reload(app);
   app.view.focus();
   watchWindow(app);

@@ -18,7 +18,7 @@ export async function switchTo(
   force = false,
   quiet = false,
 ) {
-  const { bookmarks } = app;
+  const { bookmarks } = app.buffers;
   if (name === 'tabs') {
     if (app.active === 'tabs') return;
     await afterVimCommand();

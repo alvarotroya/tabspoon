@@ -48,7 +48,7 @@ const fitTitles = (app: EditorApp) =>
     if (tabs && width !== tabs.titleWidth)
       queueMicrotask(() => app.view.dispatch({ effects: setContext.of(context(app)) }));
     const marks = u.state.field(bookmarkContext, false);
-    if (marks && width !== marks.titleWidth) queueMicrotask(() => app.bookmarks.refreshContext());
+    if (marks && width !== marks.titleWidth) queueMicrotask(() => app.buffers.bookmarks.refreshContext());
   });
 
 /** Relative numbers depend on the cursor line; redraw them when it changes. */

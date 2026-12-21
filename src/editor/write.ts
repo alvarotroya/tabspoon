@@ -27,7 +27,8 @@ export async function write(app: EditorApp, force = false): Promise<boolean> {
       showMessage(app, 'The window was closed', 'error');
       return false;
     }
-    const { view, bookmarks } = app;
+    const { view } = app;
+    const { bookmarks } = app.buffers;
     const result = planBuffer(
       app.buffers.tabs.base,
       {

@@ -46,12 +46,6 @@ export class EditorApp {
   /** Which buffer is on screen. */
   active: 'tabs' | 'bookmarks' = 'tabs';
   readonly buffers: { tabs: TabBuffer; bookmarks: BookmarkBuffer };
-  get bookmarks() {
-    return this.buffers.bookmarks;
-  }
-  set bookmarks(buffer: BookmarkBuffer) {
-    this.buffers.bookmarks = buffer;
-  }
 
   constructor(search: string, doc: Document) {
     this.buffers = { tabs: new TabBuffer(this), bookmarks: createBookmarkBuffer(this) };

@@ -23,7 +23,7 @@ function range(p: { line?: number; lineEnd?: number }): [number, number | undefi
 
 /** Ex commands, options, actions and key mappings, registered once with the Vim library. */
 export function defineVimCommands(app: EditorApp) {
-  const { bookmarks } = app;
+  const { bookmarks } = app.buffers;
   const lookupTab = lookup(app);
   const bang = (p: { input: string; argString?: string }) => p.input.includes('!') || !!p.argString?.includes('!');
   const tabsOnly = (what: string) => {

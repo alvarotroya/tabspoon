@@ -384,18 +384,17 @@ export class BookmarkBuffer implements Buffer {
   }
 
   /** Counts for the status line. */
-  stats(): { bookmarks: number; folders: number; dup: number; parts: string[] } {
-    const s = this.state();
+  stats(): { parts: string[] } {
+    const base = this.base;
+    const doc = base ? this.state()?.doc : undefined;
     let bookmarks = 0;
     let folders = 0;
     const counts = new Map<string, number>();
-    if (!s || !this.base)
-      return { bookmarks, folders, dup: 0, parts: [plural(bookmarks, 'bookmark'), plural(folders, 'folder')] };
     const view = this.bufferView();
-    for (let i = 1; i <= s.doc.lines; i++) {
-      const raw = s.doc.line(i).text;
+    for (let i = 1; base && doc && i <= doc.lines; i++) {
+      const raw = doc.line(i).text;
       const m = BOOKMARK_LINES.pattern.exec(raw);
-      const info = m ? this.base.nodes.get(m[2]!) : undefined;
+      const info = m ? base.nodes.get(m[2]!) : undefined;
       if (info?.folder) {
         folders++;
         continue;
@@ -411,7 +410,7 @@ export class BookmarkBuffer implements Buffer {
     for (const n of counts.values()) if (n > 1) dup += n;
     const parts = [plural(bookmarks, 'bookmark'), plural(folders, 'folder')];
     if (dup) parts.push(`${dup} dup`);
-    return { bookmarks, folders, dup, parts };
+    return { parts };
   }
 
   /** Re-apply the context, for example after the window was resized. */

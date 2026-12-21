@@ -7,7 +7,7 @@ import { anyModified, isModified } from './tabs/model';
 /** q and :q: close the editor unless something is unsaved. */
 export function close(app: EditorApp, force = false): void {
   if (!force && anyModified(app)) {
-    const { bookmarks } = app;
+    const { bookmarks } = app.buffers;
     const which = isModified(app)
       ? bookmarks.loaded && bookmarks.isModified()
         ? 'tabs and bookmarks'

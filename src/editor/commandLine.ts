@@ -8,7 +8,7 @@ import type { EditorApp } from './state';
  * matches in a list above it. Esc closes the list and restores what was typed.
  */
 export function setupCompletion(app: EditorApp) {
-  const { bookmarks } = app;
+  const { bookmarks } = app.buffers;
   const list = document.createElement('div');
   list.className = 'tb-complete';
   list.setAttribute('role', 'listbox');
