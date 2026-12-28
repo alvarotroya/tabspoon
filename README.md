@@ -147,6 +147,17 @@ GitHub - foo/bar          https://github.com/foo/bar
 | A new line with a URL or domain | Open a tab |
 | `yy` + `p` on a tab line | Duplicate the tab |
 
+`:e windows` shows every window, each under a `# Window 2` header; `:e tabs` goes back to this window. There:
+
+| Edit | Result on `:w` |
+|---|---|
+| Move a tab line under another window's header | Move the tab to that window |
+| A new `#` line with tab lines below it | Open a new window with those tabs |
+| Delete a window header | Its tabs join the window above |
+| Delete a window header and all its lines | Close those tabs, and so the window |
+
+Search with `/` finds tabs in every window, and <kbd>Enter</kbd> switches to a tab in its window.
+
 Group colours: grey, blue, red, yellow, green, pink, purple, cyan, orange.
 
 <details>
@@ -154,6 +165,7 @@ Group colours: grey, blue, red, yellow, green, pink, purple, cyan, orange.
 
 - Browsers cannot rename tabs, so edited titles are ignored. The line is marked, the confirmation lists it, and the title is restored after writing. Name a group instead.
 - Pinned tabs must stay at the top and cannot be grouped.
+- Windows cannot be renamed; edits to a window header's text are ignored. Tabs cannot move between private and normal windows.
 - If the window is rearranged in Chrome while you have unsaved edits, `:w` refuses (`W11`) so it does not undo those changes. `:e!` reloads; `:w!` applies only your edits.
 - Loading a new URL replaces the page in that tab. Unsaved form input on it is lost, and it cannot be undone from Tabspoon (the tab's back button still works).
 - `:sort`, `:groupby`, `:dedup` and `:cleanurls` only rewrite the buffer, so you can check or undo the result before `:w`. Sorting keeps tabs in their group and leaves pinned tabs at the top.
@@ -177,7 +189,8 @@ Group colours: grey, blue, red, yellow, green, pink, purple, cyan, orange.
 | `:m {address}`, `:t {address}` | Move or copy lines below an address (`0`, `N`, `.`, `$`, `+N`, `-N`). Copying a tab line duplicates the tab |
 | `:g/pattern/d`, `:v/pattern/d` | Close the tabs whose line matches, or all others |
 | `:e bookmarks`, `:bm` | Open the bookmark buffer. `:e bookmarks/Work` edits one folder |
-| `:e tabs`, `:e #` | Back to the tab buffer, or to the other buffer |
+| `:e windows` | Show the tabs of every window, each window under a `#` header |
+| `:e tabs`, `:e #` | Back to the tab buffer of this window, or to the other buffer |
 | `:undowrite` | Put back the bookmarks the last write deleted |
 | `:export` | Save the bookmarks as an HTML file other browsers can import |
 | `:set urls` / `:set titles` | Show or hide URLs / titles (`no` turns them off) |
@@ -319,8 +332,8 @@ Tabspoon makes no network requests and collects no data. Tabs, bookmarks and set
 
 | Permission | Used for |
 |---|---|
-| `tabs` | Reading the titles, URLs and order of the tabs in the window you edit |
-| `tabGroups` | Reading the names, colours and collapsed state of tab groups in that window |
+| `tabs` | Reading the titles, URLs and order of the tabs in the window you edit, or in all windows after `:e windows` |
+| `tabGroups` | Reading the names, colours and collapsed state of tab groups in those windows |
 | `favicon` (Chrome only) | Showing tab icons from the browser's own icon cache. Firefox has no such permission; there Tabspoon shows the icon Firefox already holds for each open tab |
 | `storage` | Settings, and a copy of deleted bookmarks for `:undowrite` |
 | `bookmarks` (optional) | The bookmark buffer. Asked for the first time you run `:e bookmarks`; the tab editor works without it |

@@ -25,6 +25,14 @@ export function changeSections(p: Plan): Section[] {
     ['Load a new URL', navigate.map((c) => `~ ${c.title}: ${c.from} → ${c.to}`)],
     ['Duplicate', by('duplicate').map((c) => c.title)],
     ['Move', by('move').map((c) => c.title)],
+    ['Move to another window', by('move-to-window').map((c) => `${c.title}: ${c.from} → ${c.to}`)],
+    [
+      'Windows',
+      [
+        ...by('create-window').map((c) => `New window, ${plural(c.size, 'tab')}`),
+        ...by('close-window').map((c) => `Close: ${c.name} (no tabs left)`),
+      ],
+    ],
     ['Change group', by('regroup').map((c) => `${c.title}: ${c.from ?? 'no group'} → ${c.to ?? 'no group'}`)],
     [
       'Groups',
@@ -38,13 +46,20 @@ export function changeSections(p: Plan): Section[] {
     ],
     ['Skipped', p.warnings.map((w) => w.message), 'warn'],
     [
-      'Ignored (tabs cannot be renamed; titles are restored)',
+      'Ignored (tabs and windows cannot be renamed; names are restored)',
       p.ignored.map((w) => `Line ${w.line + 1}: ${w.message.replace(/^Title edits are ignored: /, '')}`),
       'warn',
     ],
   ];
   const warnings: string[] = [];
-  if (p.entries.length === 0) warnings.push('Every tab is closed, so the window closes too');
+  const closing = by('close-window').length;
+  if (p.entries.length === 0) {
+    warnings.push(
+      closing > 0
+        ? `Every tab is closed, so ${plural(closing, 'window')} ${closing === 1 ? 'closes' : 'close'}`
+        : 'Every tab is closed, so the window closes too',
+    );
+  }
   if (navigate.length >= MANY_PAGES)
     warnings.push(`${navigate.length} tabs load a new page at once. Unsaved input on those pages is lost`);
   else if (navigate.length > 0)
@@ -62,11 +77,15 @@ export function appliedMessage(p: Plan, reopenKey: string): string {
   const opened = count('open') + count('duplicate');
   if (opened) parts.push(`opened ${opened}`);
   if (count('navigate')) parts.push(`loaded ${count('navigate')}`);
-  if (count('move')) parts.push(`moved ${count('move')}`);
-  const grouped = p.changes.length - closed - opened - count('navigate') - count('move');
+  const moved = count('move') + count('move-to-window');
+  if (moved) parts.push(`moved ${moved}`);
+  if (count('create-window')) parts.push(`opened ${plural(count('create-window'), 'window')}`);
+  if (count('close-window')) parts.push(`closed ${plural(count('close-window'), 'window')}`);
+  const grouped =
+    p.changes.length - closed - opened - count('navigate') - moved - count('create-window') - count('close-window');
   if (grouped) parts.push(plural(grouped, 'group change'));
   let text = `Applied: ${parts.join(', ')}`;
-  if (p.ignored.length) text += `. Ignored ${plural(p.ignored.length, 'title edit')}`;
+  if (p.ignored.length) text += `. Ignored ${plural(p.ignored.length, 'rename')}`;
   if (closed) text += `. ${reopenKey} reopens closed tabs`;
   return text;
 }

@@ -19,8 +19,9 @@ import {
 
 function planOf(changes: Change[], extra: Partial<Plan> = {}): Plan {
   return {
-    entries: [{ tab: { kind: 'existing', tabId: 1, line: 0 } }],
+    entries: [{ tab: { kind: 'existing', tabId: 1, line: 0 }, window: 'w1' }],
     groups: [],
+    windows: [{ key: 'w1', existingId: 1, name: 'this window', line: -1 }],
     closeIds: [],
     navigate: [],
     changes,
@@ -57,7 +58,7 @@ describe('confirmation dialog', () => {
   it('lists ignored title edits by line', () => {
     const p = planOf([], { ignored: [{ line: 2, message: 'Title edits are ignored: "Code"' }] });
     expect(changeSections(p)).toEqual([
-      ['Ignored (tabs cannot be renamed; titles are restored)', ['Line 3: "Code"'], 'warn'],
+      ['Ignored (tabs and windows cannot be renamed; names are restored)', ['Line 3: "Code"'], 'warn'],
     ]);
   });
 
@@ -77,6 +78,47 @@ describe('confirmation dialog', () => {
   });
 });
 
+describe('confirmation dialog across windows', () => {
+  it('warns how many windows close when every tab closes', () => {
+    const closeWindow = (name: string): Change => ({ kind: 'close-window', name });
+    const warning = (changes: Change[]) => changeSections(planOf(changes, { entries: [] }))[0];
+    expect(warning([closeWindow('Window 1'), closeWindow('Window 2')])).toEqual([
+      'Warning',
+      ['Every tab is closed, so 2 windows close'],
+      'warn',
+    ]);
+    expect(warning([closeWindow('Window 2')])).toEqual([
+      'Warning',
+      ['Every tab is closed, so 1 window closes'],
+      'warn',
+    ]);
+  });
+
+  it('lists tabs moved to another window, and windows opened and closed', () => {
+    const sections = changeSections(
+      planOf([
+        { kind: 'move-to-window', title: 'A', from: 'Window 1', to: 'new window' },
+        { kind: 'create-window', name: 'new window', size: 1 },
+        { kind: 'close-window', name: 'Window 2' },
+      ]),
+    );
+    expect(sections).toEqual([
+      ['Move to another window', ['A: Window 1 → new window']],
+      ['Windows', ['New window, 1 tab', 'Close: Window 2 (no tabs left)']],
+    ]);
+  });
+
+  it('counts window changes in the message after writing', () => {
+    const p = planOf([
+      { kind: 'move-to-window', title: 'A', from: 'Window 1', to: 'new window' },
+      { kind: 'move', title: 'B' },
+      { kind: 'create-window', name: 'new window', size: 1 },
+      { kind: 'close-window', name: 'Window 2' },
+    ]);
+    expect(appliedMessage(p, 'X')).toBe('Applied: moved 2, opened 1 window, closed 1 window');
+  });
+});
+
 describe('message after writing', () => {
   it('summarises what happened and how to reopen closed tabs', () => {
     const p = planOf(
@@ -89,7 +131,7 @@ describe('message after writing', () => {
       { ignored: [{ line: 0, message: '' }] },
     );
     expect(appliedMessage(p, '⌘⇧T')).toBe(
-      'Applied: closed 1, loaded 1, moved 1, 1 group change. Ignored 1 title edit. ⌘⇧T reopens closed tabs',
+      'Applied: closed 1, loaded 1, moved 1, 1 group change. Ignored 1 rename. ⌘⇧T reopens closed tabs',
     );
   });
 

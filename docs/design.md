@@ -13,7 +13,6 @@ Edit the tabs of a browser window as a text buffer with Vim keys, then write the
 ## Non-goals for the MVP
 
 - Bookmarks (planned as a second view using the same model: folders instead of groups).
-- Other windows than the current one.
 - Renaming individual tabs. Browsers have no API for it; groups carry the names.
 - Changing a tab's pinned state.
 
@@ -57,6 +56,25 @@ Amazon cart               https://amazon.com/cart
 - Pinned tabs are marked with a pin and must stay at the top.
 - Blank lines are ignored.
 
+### All windows
+
+`:e windows` shows every normal window in the same tab buffer; `:e tabs` goes back to the editor's window. Both refuse with unsaved changes unless `!` is added. Each window starts with a header line, `/w8 # Window 2 (current)`, numbered in the order the windows were opened (by id), marked `current` for the editor's window and `private` for an incognito one. The lines under a header, up to the next one, are that window's tabs and groups, in the format above; a group never spans two windows.
+
+```
+# Window 1 (current)
+GitHub - foo/bar          https://github.com/foo/bar
+## Research (blue)
+    oil.nvim README       https://github.com/stevearc/oil.nvim
+# Window 2
+Amazon cart               https://amazon.com/cart
+```
+
+- Search, `:s`, `:g`, `:sort` and `:dedup` see every window. `:sort` and `:groupby` stop at window headers, so no tab changes window. `Enter` switches to the tab and focuses its window.
+- A line whose text starts with one `#` (not `##`) is a window header. One typed without a hidden ID, or a pasted copy of an existing one, is a new window.
+- Window headers work only here: in the single-window buffer a `#` line is an error. To move tabs to a new window (Vimium's `W`), put their lines under a new `#` header in `:e windows`.
+- The window order in the buffer has no effect; windows cannot be reordered or renamed. An edited header text is ignored, like an edited title.
+- The buffer re-renders when any window's tabs change and when windows open or close.
+
 ## What `:w` does
 
 | Edit | Action |
@@ -74,6 +92,11 @@ Amazon cart               https://amazon.com/cart
 | Replace a tab line's text with a URL | Load that URL in the tab |
 | A new line with a URL or domain, or `title<Tab>url` | Open a tab there |
 | Paste a copied tab line, keeping the original | Duplicate the tab |
+| Move a tab line under another window's header | Move the tab to that window |
+| Move a group header and its tabs under another window's header | Move the tabs and recreate the group there |
+| Add a new `#` header with tab lines under it | Open a window with those tabs |
+| Delete a window header | Its tabs join the window above, or it is an error if there is none |
+| Delete a window's header and all its lines, or move all its tabs away | Close the window (unless it holds the editor tab) |
 
 How a tab line is read: it is first compared with how it was rendered, and an unchanged line needs no checks (so a tab with an odd URL, such as `data:`, never blocks a write). Otherwise it is split at its last tab character. A line with an ID and no URL field keeps its URL, unless its whole text is now a URL. A pasted copy of a line duplicates the tab, or opens its URL if that was edited. A changed title is ignored: the line shows a note, the dialog lists it under "Ignored", and the title is restored after writing (also when nothing else changed).
 
@@ -84,7 +107,11 @@ These are rejected with an error shown on the line, and nothing is applied:
 - a new header with no tabs under it;
 - an unknown colour;
 - a new line that is not a URL;
-- a pinned tab below an unpinned one or inside a group.
+- a pinned tab below an unpinned one (in its window) or inside a group;
+- in the buffer of all windows, a tab or group above the first window header;
+- a new window header with no tabs under it;
+- a tab moved between a private and a normal window.
+
 
 Valid colours are Chrome's: grey, blue, red, yellow, green, pink, purple, cyan, orange.
 
@@ -133,18 +160,19 @@ Search and `:s` use JavaScript regular expressions (the Vim library's default). 
 
 ## Changes made outside the buffer
 
-The extension watches tab events. When the buffer has no unsaved changes, it is re-rendered (keeping the cursor on the same tab), but not in the middle of a Vim command: with the `:` or `/` prompt open, or an operator or count typed, the re-render waits until Vim is idle again. Changes made while a write is running, including while its confirmation is open, mark the buffer as changed until the reload after the write. When it has unsaved changes, the status line shows that the window has changed, and `:w` refuses with `W11` if tabs were reordered, pinned or regrouped, or groups renamed, recoloured or collapsed; `:e!` reloads and `:w!` applies anyway. Tabs opened or closed meanwhile do not block a write: closed ones are skipped and reported, new ones keep their place. A re-render clears undo history, since undo across it would edit the wrong lines.
+The extension watches tab events. When the buffer has no unsaved changes, it is re-rendered (keeping the cursor on the same tab), but not in the middle of a Vim command: with the `:` or `/` prompt open, or an operator or count typed, the re-render waits until Vim is idle again. Changes made while a write is running, including while its confirmation is open, mark the buffer as changed until the reload after the write. When it has unsaved changes, the status line shows that the window has changed, and `:w` refuses with `W11` if tabs were reordered, pinned, regrouped or moved to another window, or groups renamed, recoloured or collapsed; `:e!` reloads and `:w!` applies anyway. Tabs opened or closed meanwhile do not block a write: closed ones are skipped and reported, new ones keep their place. A re-render clears undo history, since undo across it would edit the wrong lines.
 
 ## Applying a plan
 
-1. Open and duplicate tabs.
-2. Close tabs (after opening, so the window never runs out of tabs; still-present ones only).
-3. Load new URLs in tabs whose URL was edited.
-4. Ungroup, move and group in rounds until the window matches. Tabs are placed relative to each other, so tabs outside the plan keep their place.
-5. Update group names, colours and collapsed state, only where they differ from the rendered state.
-6. Re-activate the previously active tab; close the manager's own tab last if its line was deleted.
+1. Duplicate tabs and open the new tabs of existing windows; then open each new window with its first existing or duplicated tab (`windows.create` with `tabId`, private if the tab is), else with its first URL, and open its other new tabs. A window whose last tab goes to a new window thus keeps its new tabs and stays open.
+2. For each window: move in its tabs from other windows (`tabs.move` with `windowId`). A window that closed because its last tab moved away earlier in this step is opened again from its first tab.
+3. Close tabs (after opening and moving in, so a window the plan keeps never runs out of tabs; still-present ones only).
+4. Load new URLs in tabs whose URL was edited.
+5. For each window: ungroup, move and group in rounds until the window matches. Tabs are placed relative to each other, so tabs outside the plan keep their place. A group whose tabs went to another window is created again there with its name and colour.
+6. Update group names, colours and collapsed state, only where they differ from the rendered state.
+7. Re-activate each window's previously active tab, unless it closed or went to another window; give the focus back to the editor if a window was opened; close the manager's own tab last if its line was deleted.
 
-If every line is deleted, the dialog warns that the window closes.
+If every line is deleted, the dialog warns that the window closes; in the buffer of all windows, how many windows close.
 
 ## Architecture
 
@@ -172,8 +200,8 @@ src/core/            pure TypeScript, unit tested, no browser APIs (enforced by 
     transforms.ts    :sort, :dedup, :cleanurls in the bookmark buffer
 src/browser/         browser API calls
   platform.ts        what differs between Chrome and Firefox: favicons, URLs Firefox will not open, shortcut settings, the bookmarks permission
-  tabsApi.ts         the chrome.tabs and chrome.tabGroups calls, as an interface unit tests fake
-  state.ts           read a window's tabs and groups
+  tabsApi.ts         the chrome.tabs, chrome.tabGroups and chrome.windows calls, as an interface unit tests fake
+  state.ts           read a window's tabs and groups, or every window's
   apply.ts           carry out a plan
   bookmarks.ts       read the bookmark tree, apply a bookmark plan, keep the journal
   popup.ts           the popup's window ID in session storage
@@ -225,7 +253,7 @@ The editor keeps `TabBuffer` and `BookmarkBuffer` in `app.buffers`; shared comma
 
 ## Testing
 
-- Unit tests (Vitest) for render, parse, plan and the buffer rewrites; for applying a plan, against a fake window (`tests/unit/fakes.ts`); for the dialogs, messages and title column (`src/editor/ui.ts`); and, in jsdom, for the editor itself: Vim keys on URLs, hidden-ID protection, cursor clamping and decorations.
+- Unit tests (Vitest) for render, parse, plan and the buffer rewrites; for applying a plan, against a fake window or several (`FakeWindow`, `FakeBrowser` in `tests/unit/fakes.ts`); for the dialogs, messages and title column (`src/editor/ui.ts`); and, in jsdom, for the editor itself: Vim keys on URLs, hidden-ID protection, cursor clamping and decorations.
 - `@replit/codemirror-vim-core` is patched (`patches/`): its `iW`/`aW` looked for a word character first, so a WORD ending in a symbol, like most URLs, jumped to the next line; it read `:m0` as a command named `m0`, where Vim command names are letters only; and linewise operators (`dd`, `yy`, `>>`, `V`), puts (`p`, `]p`) and `o` ignored closed folds. The editor sets `cm.foldedEnd`, which the patched code uses to extend a line to the end of its fold, and `cm.openLineIndent`, which gives `o` and `O` the new line's indentation: one level deeper after an open folder or group header.
 - `src/editor/undoGroups.ts` makes one insert one undo step, and a change (`cw`) one step with what it deleted. CodeMirror's history starts a new step after any cursor move, and the Vim library moves the cursor between deleting and inserting.
 - Every editor state swap (buffer switch, reload) goes through `swapState` in `src/editor/vim.ts`: it closes Vim's `:` panel, drops the old adapter's jump positions, and wires Vim to the new adapter. Without it, a parked buffer with an open panel crashed the panel, and jumps pointed into the other buffer.

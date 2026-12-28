@@ -15,19 +15,19 @@ export type BookmarkLine =
       id?: string;
       /** A tab line put here from the tab buffer. */
       tabId?: number;
-      /** A tab group header put here from the tab buffer: becomes a folder. */
+      /** A tab group or window header put here from the tab buffer: becomes a folder. */
       groupId?: number;
       /** The text after the id, trimmed. */
       text: string;
     };
 
-const LINE = new RegExp(String.raw`^([ \t]*)(?:\/(?:b(${BOOKMARK_ID})|(g)?(\d+)) )?(.*)$`);
+const LINE = new RegExp(String.raw`^([ \t]*)(?:\/(?:b(${BOOKMARK_ID})|([gw])?(\d+)) )?(.*)$`);
 
 export function parseBookmarkLine(raw: string, line: number): BookmarkLine | LineError {
   const m = LINE.exec(raw)!;
   const indent = (m[1] ?? '').replace(/\t/g, INDENT).length;
   const bookmarkId = m[2];
-  const group = m[3] === 'g';
+  const group = m[3] !== undefined;
   const id = m[4];
   const text = (m[5] ?? '').trim();
   if (bookmarkId === undefined && id === undefined && text === '') return { kind: 'blank', line };

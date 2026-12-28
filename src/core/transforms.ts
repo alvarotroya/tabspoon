@@ -8,7 +8,9 @@ import { normalizeUrl, splitUrl } from './parse';
 import { INDENT, URL_SEP, tabText, type View } from './render';
 
 const TAB_LINE = /^(\s*)(?:\/(\d+) )?(.*)$/;
-const HEADER = /^\s*(?:\/g\d+ )?##/;
+/** A group header (`##`) or a window header (`#`). */
+const HEADER = /^\s*(?:\/[gw]\d+ )?#/;
+const WINDOW_HEADER = /^\s*(?:\/w\d+ )?#(?!#)/;
 
 export interface TabInfo {
   url: string;
@@ -116,9 +118,22 @@ export function sortLines(
 /**
  * Put ungrouped tabs that share a domain into one group per domain. A domain needs at
  * least two tabs, or a group of that name already in the buffer. Pinned tabs and tabs
- * already in a group are left alone.
+ * already in a group are left alone. In a buffer of all windows each window is grouped on
+ * its own, so no tab changes window.
  */
 export function groupByDomain(lines: string[], lookup: Lookup): { lines: string[]; groups: number } {
+  const starts = [0, ...lines.flatMap((l, i) => (i > 0 && WINDOW_HEADER.test(l) ? [i] : [])), lines.length];
+  const out: string[] = [];
+  let groups = 0;
+  for (let k = 0; k + 1 < starts.length; k++) {
+    const r = groupWindowByDomain(lines.slice(starts[k], starts[k + 1]), lookup);
+    out.push(...r.lines);
+    groups += r.groups;
+  }
+  return { lines: out, groups };
+}
+
+function groupWindowByDomain(lines: string[], lookup: Lookup): { lines: string[]; groups: number } {
   const parsed = lines.map(split);
   const headerNames = new Map<string, number>();
   parsed.forEach((l, i) => {

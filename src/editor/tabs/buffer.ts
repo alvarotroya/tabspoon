@@ -1,6 +1,6 @@
 import { EditorSelection, type EditorState } from '@codemirror/state';
 import { EditorView, placeholder } from '@codemirror/view';
-import { readWindow } from '../../browser/state';
+import { readAllWindows, readWindow } from '../../browser/state';
 import { render, viewOf, viewOptions, type View } from '../../core/render';
 import { TAB_LINES } from '../../core/ids';
 import { switchView } from '../../core/transforms';
@@ -23,9 +23,12 @@ function createState(app: EditorApp, text: string, cursor: number): EditorState 
   ]);
 }
 
-/** The target window without the editor's own tab, which is not part of the buffer. */
+/**
+ * The target window, or every window in the buffer of all windows, without the editor's own
+ * tab, which is not part of the buffer.
+ */
 export async function readTarget(app: EditorApp): Promise<WindowState> {
-  const state = await readWindow(app.windowId);
+  const state = app.buffers.tabs.scope === 'all' ? await readAllWindows(app.windowId) : await readWindow(app.windowId);
   return app.selfTabId === undefined ? state : { ...state, tabs: state.tabs.filter((t) => t.id !== app.selfTabId) };
 }
 

@@ -44,10 +44,13 @@ export function defineVimCommands(app: EditorApp) {
   Vim.defineEx('edit', 'e', (_cm, p) => {
     const arg = (p.argString ?? '').replace('!', '').trim();
     if (arg === '#') return alternate(app);
-    if (/^tabs?$/i.test(arg)) return void switchTo(app, 'tabs');
+    if (/^tabs?$/i.test(arg)) return void switchTo(app, 'tabs', undefined, bang(p));
+    if (/^windows$/i.test(arg)) return void switchTo(app, 'windows', undefined, bang(p));
     const m = /^(?:bookmarks?|bm)(?:\/(.*))?$/i.exec(arg);
     if (m) return void switchTo(app, 'bookmarks', m[1] ?? (app.active === 'bookmarks' ? '' : undefined), bang(p));
-    if (arg) return showMessage(app, `E32: :e takes tabs, bookmarks, bookmarks/folder or #, not "${arg}"`, 'error');
+    if (arg) {
+      return showMessage(app, `E32: :e takes tabs, windows, bookmarks, bookmarks/folder or #, not "${arg}"`, 'error');
+    }
     const buffer = app.buffers[app.active];
     if (buffer.isModified() && !bang(p))
       return showMessage(app, 'E37: No write since last change (add ! to override)', 'error');

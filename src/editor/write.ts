@@ -2,7 +2,7 @@ import { applyPlan } from '../browser/apply';
 import { cannotOpen } from '../browser/platform';
 import { isSimple, planBuffer, rearrangedSince } from '../core/plan';
 import type { WindowState } from '../core/types';
-import { switchTo } from './buffers';
+import { switchTo, tabsName } from './buffers';
 import { cursorTabId, jumpToLine } from './cursor';
 import { confirmPlan, reportFailures, showMessage } from './dialogs';
 import type { EditorApp } from './state';
@@ -36,6 +36,7 @@ export async function write(app: EditorApp, force = false): Promise<boolean> {
         urlView: bufferView(app) === 'urls',
         bookmarkUrl: (id) => bookmarks.base?.nodes.get(id)?.url,
         cannotOpen,
+        selfWindow: app.selfTabId !== undefined ? app.windowId : undefined,
       },
       view.state.doc.toString(),
       current,
@@ -52,7 +53,7 @@ export async function write(app: EditorApp, force = false): Promise<boolean> {
     if (p.changes.length === 0 && p.warnings.length === 0) {
       if (p.ignored.length > 0) {
         await reload(app, { fresh: true, keepTab: cursorTabId(view.state) });
-        showMessage(app, 'No changes. Tabs cannot be renamed, so the edited titles were restored');
+        showMessage(app, 'No changes. Tabs and windows cannot be renamed, so the edited names were restored');
       } else showMessage(app, 'No changes');
       return true;
     }
@@ -70,9 +71,13 @@ export async function write(app: EditorApp, force = false): Promise<boolean> {
       return false;
     }
     const keepTab = cursorTabId(view.state);
-    const { failures } = await applyPlan(p, app.buffers.tabs.base, app.windowId, app.selfTabId);
-    // Every tab was closed. In a popup the window closed with them; a tab editor stays.
-    if (p.entries.length === 0 && app.selfTabId === undefined) return true;
+    const { failures, newWindows } = await applyPlan(p, app.buffers.tabs.base, app.windowId, app.selfTabId);
+    // The popup's window closed, with its last tab; the popup closes below.
+    if (app.homeClosed) return true;
+    // A new window takes the focus; give it back to the editor.
+    if (newWindows > 0) {
+      await chrome.windows.update(app.popupWindowId ?? app.windowId, { focused: true }).catch(() => undefined);
+    }
     await reload(app, { fresh: true, keepTab });
     if (failures.length > 0) reportFailures(app, failures);
     else showMessage(app, appliedMessage(p, reopenKey));
@@ -80,6 +85,7 @@ export async function write(app: EditorApp, force = false): Promise<boolean> {
   } finally {
     app.buffers.tabs.busy = false;
     app.dom.editor.removeAttribute('aria-busy');
+    if (app.homeClosed) window.close();
   }
 }
 
@@ -95,13 +101,13 @@ export async function writeAll(app: EditorApp, force: boolean) {
   for (const name of ['tabs', 'bookmarks'] as const) {
     const modified = app.buffers[name].isModified();
     if (!modified) continue;
-    await switchTo(app, name, undefined, false, true);
+    await switchTo(app, name === 'tabs' ? tabsName(app) : name, undefined, false, true);
     const ok = await app.buffers[name].write(force);
     // A failed write stays on screen with its errors.
     if (!ok) return false;
     results.push(`${name === 'tabs' ? 'Tabs' : 'Bookmarks'}: ${app.dom.message.textContent}`);
   }
-  await switchTo(app, start, undefined, false, true);
+  await switchTo(app, start === 'tabs' ? tabsName(app) : start, undefined, false, true);
   showMessage(app, results.length ? results.join(' · ') : 'No changes');
   return true;
 }

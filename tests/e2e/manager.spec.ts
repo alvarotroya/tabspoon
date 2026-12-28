@@ -126,7 +126,7 @@ test('edited tab titles are ignored, listed and restored', async ({ sw, openTab,
   await expect(page.locator('#confirm-body')).toContainText('Ignored');
   await expect(page.locator('#confirm-body')).toContainText('AlphaXX');
   await page.keyboard.press('y');
-  await expect(page.locator('#message')).toContainText('Ignored 1 title edit');
+  await expect(page.locator('#message')).toContainText('Ignored 1 rename');
   expect(await layout(sw)).toEqual(['Alpha']);
   expect((await bufferText(page)).join()).not.toContain('AlphaXX');
 });

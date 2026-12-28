@@ -44,6 +44,21 @@ function expectChromeRules(fake: FakeWindow) {
 }
 
 describe('applyPlan', () => {
+  it("keeps the editor's own tab active after duplicating a tab", async () => {
+    const editor = tab(9, { active: true });
+    const withEditor: WindowState = { windowId: 1, tabs: [tab(1), tab(2), editor], groups: [] };
+    const base: WindowState = { ...withEditor, tabs: withEditor.tabs.filter((t) => t.id !== 9) };
+    const rendered = render(base, { urls: false });
+    const lines = rendered.text.split('\n');
+    const result = planBuffer(base, rendered, [...lines, lines[1]!].join('\n'));
+    if (!result.ok) throw new Error(JSON.stringify(result.errors));
+    const fake = new FakeWindow(withEditor);
+    const { failures } = await applyPlan(result.plan, base, 1, 9, fake);
+    expect(failures).toEqual([]);
+    expect(fake.tabs).toHaveLength(4);
+    expect(fake.tabs.find((t) => t.active)?.id).toBe(9);
+  });
+
   const state: WindowState = {
     windowId: 1,
     tabs: [tab(1, { pinned: true }), tab(2), tab(3, { groupId: 10 }), tab(4, { groupId: 10 }), tab(5)],

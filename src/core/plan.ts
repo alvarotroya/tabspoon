@@ -1,6 +1,15 @@
 import { normalizeUrl, parse, type ParsedLine, type PlannerLine } from './parse';
 import { displayTitle, type Rendered } from './render';
-import { NO_GROUP, type GroupColor, type GroupState, type LineError, type TabState, type WindowState } from './types';
+import {
+  NO_GROUP,
+  windowOfTab,
+  windowsOf,
+  type GroupColor,
+  type GroupState,
+  type LineError,
+  type TabState,
+  type WindowState,
+} from './types';
 
 /** A tab in the target order. */
 export type TargetTab =
@@ -8,10 +17,24 @@ export type TargetTab =
   | { kind: 'duplicate'; sourceId: number; line: number }
   | { kind: 'open'; url: string; line: number };
 
+export interface TargetWindow {
+  /** Stable key within one plan: `w<id>` for existing windows, `new<line>` for new ones. */
+  key: string;
+  existingId?: number;
+  /** How the confirmation names it: `Window 2`, `this window` or `new window`. */
+  name: string;
+  /** The header line; -1 for the window of a single-window buffer, which has none. */
+  line: number;
+  /** Whether the window is private; a new one takes it from its first existing tab, else it is not. */
+  incognito?: boolean;
+}
+
 export interface TargetGroup {
   /** Stable key within one plan: `g<id>` for existing groups, `new<line>` for new ones. */
   key: string;
   existingId?: number;
+  /** Key of the window the group is in. */
+  window: string;
   name: string;
   color?: GroupColor;
   collapsed?: boolean;
@@ -22,6 +45,8 @@ export interface TargetEntry {
   tab: TargetTab;
   /** Key of the target group, or undefined when ungrouped. */
   group?: string;
+  /** Key of the target window. */
+  window: string;
 }
 
 export type Change =
@@ -29,6 +54,9 @@ export type Change =
   | { kind: 'open'; url: string }
   | { kind: 'duplicate'; title: string }
   | { kind: 'move'; title: string }
+  | { kind: 'move-to-window'; title: string; from: string; to: string }
+  | { kind: 'create-window'; name: string; size: number }
+  | { kind: 'close-window'; name: string }
   | { kind: 'navigate'; tabId: number; title: string; from: string; to: string }
   | { kind: 'regroup'; title: string; from?: string; to?: string }
   | { kind: 'create-group'; name: string; color?: GroupColor; size: number }
@@ -40,6 +68,8 @@ export type Change =
 export interface Plan {
   entries: TargetEntry[];
   groups: TargetGroup[];
+  /** Existing windows that keep or get tabs, and new windows, in buffer order. */
+  windows: TargetWindow[];
   closeIds: number[];
   /** Existing tabs that load a new URL in place. */
   navigate: { tabId: number; url: string }[];
@@ -56,19 +86,31 @@ export function groupLabel(name: string): string {
   return name || '(unnamed group)';
 }
 
-export type RenderedFields = Pick<Rendered, 'titles' | 'urls'> & {
+export type RenderedFields = Pick<Rendered, 'titles' | 'urls' | 'windows'> & {
   /** The buffer shows only URLs: a line without a URL field is the tab's URL. */
   urlView?: boolean;
   /** URL of a bookmark whose line was put into the tab buffer without its URL. */
   bookmarkUrl?: (id: string) => string | undefined;
   /** Why the browser will not open a URL in a tab, or undefined when it will. */
   cannotOpen?: (url: string) => string | undefined;
+  /** The window holding the editor's own tab, which is not in the buffer: it stays open without other tabs. */
+  selfWindow?: number;
 };
+
+/** How the confirmation names an existing window. */
+function windowName(base: WindowState, id: number): string {
+  if (!base.windows) return 'this window';
+  return `Window ${base.windows.findIndex((w) => w.id === id) + 1}`;
+}
 
 /**
  * Compare the buffer with the window state it was rendered from and work out what to do.
  * `rendered` holds the titles and URLs as rendered. Tabs cannot be renamed, so a changed
  * title is ignored; a changed URL makes the tab navigate.
+ *
+ * In a buffer of all windows each window has a header line, `# Window 2`, and the lines
+ * under it are its tabs. A header without a hidden id, typed or a pasted copy, is a new
+ * window. The single-window buffer has no headers: its lines are the window's tabs.
  */
 export function plan(
   base: WindowState,
@@ -92,8 +134,60 @@ export function plan(
   let open: TargetGroup | undefined;
   let invalidHeader = false;
 
+  const baseWindows = new Map(windowsOf(base).map((w) => [w.id, w]));
+  const windows: TargetWindow[] = [];
+  const seenWindows = new Set<number>();
+  const windowSizes = new Map<string, number>();
+  let win: TargetWindow | undefined;
+  const startWindow = (w: TargetWindow) => {
+    win = w;
+    windows.push(w);
+    windowSizes.set(w.key, 0);
+    if (w.existingId !== undefined) w.incognito = baseWindows.get(w.existingId)!.incognito;
+  };
+  if (!base.windows) {
+    seenWindows.add(base.windowId);
+    startWindow({
+      key: `w${base.windowId}`,
+      existingId: base.windowId,
+      name: windowName(base, base.windowId),
+      line: -1,
+    });
+  }
+  const sourceWindow = (tabId: number) => baseWindows.get(windowOfTab(baseTabs.get(tabId)!, base));
+
   for (const pl of lines) {
     if (pl.kind === 'blank') continue;
+
+    if (pl.kind === 'window' && !base.windows) {
+      errors.push({ line: pl.line, message: `"${pl.text}" is not a URL. Window headers work in :e windows` });
+      continue;
+    }
+    if (pl.kind === 'window') {
+      open = undefined;
+      invalidHeader = false;
+      const existing = pl.id !== undefined && baseWindows.has(pl.id) && !seenWindows.has(pl.id) ? pl.id : undefined;
+      if (existing !== undefined) {
+        seenWindows.add(existing);
+        const was = rendered.windows?.get(existing);
+        if (was !== undefined && pl.text !== was) {
+          ignored.push({ line: pl.line, message: `Windows cannot be renamed: "${pl.text}"` });
+        }
+      }
+      startWindow({
+        key: existing !== undefined ? `w${existing}` : `new${pl.line}`,
+        existingId: existing,
+        name: existing !== undefined ? windowName(base, existing) : 'new window',
+        line: pl.line,
+      });
+      continue;
+    }
+
+    if (!win && pl.kind !== 'invalid-header') {
+      errors.push({ line: pl.line, message: 'Put tabs and groups under a window header: # Window' });
+      continue;
+    }
+    const target = win!;
 
     if (pl.kind === 'invalid-header') {
       errors.push({ line: pl.line, message: pl.message });
@@ -110,6 +204,7 @@ export function plan(
       open = {
         key: existing !== undefined ? `g${existing}` : `new${pl.line}`,
         existingId: existing,
+        window: target.key,
         name: pl.name,
         color: pl.color,
         collapsed: pl.collapsed,
@@ -176,15 +271,33 @@ export function plan(
       tab = { kind: 'open', url, line: pl.line };
     }
 
+    // Chrome and Firefox keep private tabs and normal tabs in separate windows.
+    const sourceId = tab.kind === 'existing' ? tab.tabId : tab.kind === 'duplicate' ? tab.sourceId : undefined;
+    if (sourceId !== undefined) {
+      const priv = sourceWindow(sourceId)?.incognito ?? false;
+      if (target.incognito === undefined) target.incognito = priv;
+      else if (target.incognito !== priv) {
+        errors.push({ line: pl.line, message: 'Tabs cannot move between private and normal windows' });
+        continue;
+      }
+    }
+
     const group = pl.indented ? open : undefined;
-    entries.push({ tab, group: group?.key });
+    entries.push({ tab, group: group?.key, window: target.key });
     if (group) groupSizes.set(group.key, (groupSizes.get(group.key) ?? 0) + 1);
+    windowSizes.set(target.key, (windowSizes.get(target.key) ?? 0) + 1);
   }
 
   for (const g of groups) {
     if (g.existingId === undefined && groupSizes.get(g.key) === 0) {
       errors.push({ line: g.line, message: 'New group has no tabs. Indent tab lines under it' });
     }
+  }
+  for (const w of windows) {
+    if (w.existingId === undefined && windowSizes.get(w.key) === 0) {
+      errors.push({ line: w.line, message: 'New window has no tabs. Put tab lines under it' });
+    }
+    w.incognito ??= false;
   }
 
   const ordered = keepGroupsTogether(entries);
@@ -196,8 +309,17 @@ export function plan(
 
   const closeIds = base.tabs.filter((t) => !seenTabs.has(t.id) && (!liveTabs || liveTabs.has(t.id))).map((t) => t.id);
 
-  const result: Plan = { entries: ordered, groups, closeIds, navigate, changes: [], warnings, ignored };
-  result.changes = describe(base, baseTabs, baseGroups, result, groupSizes, current);
+  const result: Plan = {
+    entries: ordered,
+    groups,
+    windows,
+    closeIds,
+    navigate,
+    changes: [],
+    warnings,
+    ignored,
+  };
+  result.changes = describe(base, baseTabs, baseGroups, result, groupSizes, windowSizes, rendered.selfWindow, current);
   return { ok: true, plan: result };
 }
 
@@ -257,7 +379,10 @@ function isPinned(tab: TargetTab, baseTabs: Map<number, TabState>): boolean {
 
 function checkPinned(entries: TargetEntry[], baseTabs: Map<number, TabState>, errors: LineError[]) {
   let seenUnpinned = false;
+  let window: string | undefined;
   for (const e of entries) {
+    if (e.window !== window) seenUnpinned = false;
+    window = e.window;
     const pinned = isPinned(e.tab, baseTabs);
     if (!pinned) {
       seenUnpinned = true;
@@ -276,6 +401,8 @@ function describe(
   baseGroups: Map<number, GroupState>,
   p: Plan,
   groupSizes: Map<string, number>,
+  windowSizes: Map<string, number>,
+  selfWindow: number | undefined,
   current?: WindowState,
 ): Change[] {
   const changes: Change[] = [];
@@ -325,19 +452,52 @@ function describe(
     if (!kept.has(g.id)) changes.push({ kind: 'remove-group', name: groupLabel(g.title) });
   }
 
+  for (const w of p.windows) {
+    if (w.existingId === undefined) {
+      changes.push({ kind: 'create-window', name: w.name, size: windowSizes.get(w.key) ?? 0 });
+    }
+  }
+  // A window whose tabs, as they are now, all close or move away closes, unless it holds the editor's tab. The
+  // single-window buffer warns about its own window instead.
+  if (base.windows) {
+    const now = current ?? base;
+    for (const w of base.windows) {
+      const tabsNow = now.tabs.filter((t) => windowOfTab(t, now) === w.id);
+      const emptied = tabsNow.length > 0 && tabsNow.every((t) => baseTabs.has(t.id));
+      if (emptied && w.id !== selfWindow && !windowSizes.get(`w${w.id}`)) {
+        changes.push({ kind: 'close-window', name: windowName(base, w.id) });
+      }
+    }
+  }
+
   for (const e of p.entries) {
     if (e.tab.kind === 'open') changes.push({ kind: 'open', url: e.tab.url });
     if (e.tab.kind === 'duplicate') changes.push({ kind: 'duplicate', title: title(e.tab.sourceId) });
   }
 
-  // Moves: existing tabs that are not part of the longest run that kept its relative order.
-  const order = base.tabs.map((t) => t.id);
-  const position = new Map(order.map((id, i) => [id, i]));
-  const kept_ = p.entries.flatMap((e) => (e.tab.kind === 'existing' ? [e.tab.tabId] : []));
-  const stay = longestIncreasing(kept_.map((id) => position.get(id)!));
-  kept_.forEach((id, i) => {
-    if (!stay.has(i)) changes.push({ kind: 'move', title: title(id) });
-  });
+  // Tabs that go to another window.
+  const targetWindows = new Map(p.windows.map((w) => [w.key, w]));
+  const stayed: TargetEntry[] = [];
+  for (const e of p.entries) {
+    if (e.tab.kind !== 'existing') continue;
+    const from = windowOfTab(baseTabs.get(e.tab.tabId)!, base);
+    const to = targetWindows.get(e.window)!;
+    if (to.existingId === from) stayed.push(e);
+    else {
+      const name = to.name;
+      changes.push({ kind: 'move-to-window', title: title(e.tab.tabId), from: windowName(base, from), to: name });
+    }
+  }
+
+  // Moves: in each window, tabs that are not part of the longest run that kept its relative order.
+  const position = new Map(base.tabs.map((t, i) => [t.id, i]));
+  for (const w of p.windows) {
+    const kept_ = stayed.filter((e) => e.window === w.key).map((e) => (e.tab as { tabId: number }).tabId);
+    const stay = longestIncreasing(kept_.map((id) => position.get(id)!));
+    kept_.forEach((id, i) => {
+      if (!stay.has(i)) changes.push({ kind: 'move', title: title(id) });
+    });
+  }
 
   for (const e of p.entries) {
     if (e.tab.kind !== 'existing') continue;
@@ -385,6 +545,7 @@ export function hasChanges(p: Plan): boolean {
 
 const SIMPLE: Change['kind'][] = [
   'move',
+  'move-to-window',
   'regroup',
   'create-group',
   'rename-group',
@@ -411,19 +572,27 @@ export function planBuffer(
 
 /**
  * Whether the window was rearranged since `base` in a way that writing the buffer would
- * undo: order, pinning or grouping of tabs present in both, or group names, colours or
- * collapsed state. Tabs opened or closed meanwhile do not count; titles and URLs neither.
+ * undo: order, window, pinning or grouping of tabs present in both, or group names, colours
+ * or collapsed state. Tabs opened or closed meanwhile do not count; titles and URLs neither.
  */
 export function rearrangedSince(base: WindowState, current: WindowState): boolean {
   const now = new Map(current.tabs.map((t) => [t.id, t]));
   const shared = base.tabs.filter((t) => now.has(t.id));
-  const sharedIds = new Set(shared.map((t) => t.id));
-  const currentOrder = current.tabs.filter((t) => sharedIds.has(t.id)).map((t) => t.id);
-  if (currentOrder.join() !== shared.map((t) => t.id).join()) return true;
   for (const t of shared) {
     const c = now.get(t.id)!;
     if (c.pinned !== t.pinned || c.groupId !== t.groupId) return true;
+    if (windowOfTab(c, current) !== windowOfTab(t, base)) return true;
   }
+  // The order within each window; the order of the windows does not matter.
+  const sharedIds = new Set(shared.map((t) => t.id));
+  const orderOf = (s: WindowState) =>
+    windowsOf(s)
+      .map((w) => s.tabs.filter((t) => sharedIds.has(t.id) && windowOfTab(t, s) === w.id).map((t) => t.id))
+      .filter((ids) => ids.length > 0)
+      .map((ids) => ids.join())
+      .sort()
+      .join(';');
+  if (orderOf(base) !== orderOf(current)) return true;
   const groupsNow = new Map(current.groups.map((g) => [g.id, g]));
   return base.groups.some((g) => {
     const c = groupsNow.get(g.id);
