@@ -7,12 +7,9 @@
 **Edit your browser tabs as a text buffer with Vim keys. `:w` applies the changes.**
 
 [![CI](https://github.com/alvarotroya/tabspoon/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/alvarotroya/tabspoon/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/github/license/alvarotroya/tabspoon)](LICENSE)
-[![Latest release](https://img.shields.io/github/v/release/alvarotroya/tabspoon)](https://github.com/alvarotroya/tabspoon/releases/latest)
+[![Chrome Web Store](https://img.shields.io/chrome-web-store/v/lbhfimphnpneehkdiepdjbfoihajlpej?label=Chrome%20Web%20Store)](https://chromewebstore.google.com/detail/tabspoon/lbhfimphnpneehkdiepdjbfoihajlpej)
+[![Firefox Add-ons](https://img.shields.io/amo/v/tabspoon?label=Firefox%20Add-ons)](https://addons.mozilla.org/firefox/addon/tabspoon/)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/alvarotroya/tabspoon/badge)](https://scorecard.dev/viewer/?uri=github.com/alvarotroya/tabspoon)
-<!-- Store badge, once published. Keep at most four badges: drop the release badge when adding it.
-[![Chrome Web Store](https://img.shields.io/chrome-web-store/v/<extension-id>)](https://chromewebstore.google.com/detail/<extension-id>)
--->
 
 [Install](#install) · [Quick start](#quick-start) · [Reference](#reference) · [FAQ](#faq) · [Contributing](#contributing)
 
@@ -78,23 +75,21 @@ Also: it works on every page, including `chrome://` pages and the new-tab page, 
 
 ## Install
 
-Tabspoon needs Chrome 104 or later, or Firefox 142 or later on desktop. Firefox for Android has no bookmarks or tab groups, so it is not supported. Tabspoon is not in the Chrome Web Store or on Firefox Add-ons yet.
+Tabspoon needs Chrome 104 or later, or Firefox 142 or later on desktop. Firefox for Android has no bookmarks or tab groups, so it is not supported.
 
-<!-- Once published:
 | Store | Link |
 |---|---|
-| Chrome Web Store | https://chromewebstore.google.com/detail/<extension-id> |
-| Firefox Add-ons | https://addons.mozilla.org/firefox/addon/<addon-slug>/ |
--->
+| Chrome Web Store | https://chromewebstore.google.com/detail/tabspoon/lbhfimphnpneehkdiepdjbfoihajlpej |
+| Firefox Add-ons | https://addons.mozilla.org/firefox/addon/tabspoon/ |
 
-**From a release** (once the first one is published). Download `tabspoon-<version>-chrome.zip` from the [latest release](https://github.com/alvarotroya/tabspoon/releases/latest) and unzip it. Open `chrome://extensions`, turn on **Developer mode**, choose **Load unpacked** and select the unzipped folder. Each release also has `SHA256SUMS` and a build provenance attestation:
+**From a release.** Download `tabspoon-<version>-chrome.zip` from the [latest release](https://github.com/alvarotroya/tabspoon/releases/latest) and unzip it. Open `chrome://extensions`, turn on **Developer mode**, choose **Load unpacked** and select the unzipped folder. Each release also has `SHA256SUMS` and a build provenance attestation:
 
 ```bash
 sha256sum -c SHA256SUMS
 gh attestation verify tabspoon-<version>-chrome.zip --repo alvarotroya/tabspoon
 ```
 
-In Firefox, download `tabspoon-<version>-firefox.zip`, open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on** and select the zip. Firefox removes a temporary add-on when it closes; the Firefox Add-ons listing will install it for good.
+In Firefox, download `tabspoon-<version>-firefox.zip`, open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on** and select the zip. Firefox removes a temporary add-on when it closes; install it from Firefox Add-ons to keep it.
 
 **From source.** You need Node.js and pnpm (see [Contributing](#contributing)):
 

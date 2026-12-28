@@ -84,7 +84,7 @@ both manifests show the new version and unchanged permissions.
 
 ## Store submission
 
-Nothing is published yet. Listing text, permission justifications, privacy-tab
+Tabspoon is listed on the Chrome Web Store and Firefox Add-ons. Listing text, permission justifications, privacy-tab
 answers, reviewer notes and the upload checklist are in
 [store/README.md](store/README.md); screenshots and the promo tile are in
 `store/`. The privacy policy is served from GitHub Pages
