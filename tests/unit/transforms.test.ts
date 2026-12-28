@@ -127,6 +127,32 @@ describe('closeTabs', () => {
     expect(closeTabs(['/1 Mail', '/g3 ## G (blue)', '    /2 B'], 1, 'others', lookup)).toMatch(/tab line/);
   });
 
+  it('in a buffer of all windows, closes only tabs of the cursor window', () => {
+    const windows = [
+      '/w1 # Window 1',
+      '/2 B',
+      '/w8 # Window 2 (current)',
+      '/3 A',
+      '/4 News',
+      '/6 Docs',
+      '# Window 3',
+      '/7 Rs',
+    ];
+    expect(closeTabs(windows, 4, 'left', lookup)).toEqual({
+      lines: ['/w1 # Window 1', '/2 B', '/w8 # Window 2 (current)', '/4 News', '/6 Docs', '# Window 3', '/7 Rs'],
+      removed: 1,
+    });
+    expect(closeTabs(windows, 4, 'right', lookup)).toEqual({
+      lines: ['/w1 # Window 1', '/2 B', '/w8 # Window 2 (current)', '/3 A', '/4 News', '# Window 3', '/7 Rs'],
+      removed: 1,
+    });
+    expect(closeTabs(windows, 4, 'others', lookup)).toEqual({
+      lines: ['/w1 # Window 1', '/2 B', '/w8 # Window 2 (current)', '/4 News', '# Window 3', '/7 Rs'],
+      removed: 2,
+    });
+    expect(closeTabs(windows, 2, 'others', lookup)).toMatch(/tab line/);
+  });
+
   it('changes nothing when no tab is on that side', () => {
     expect(closeTabs(buffer, 0, 'left', lookup)).toEqual({ lines: buffer, removed: 0 });
     expect(closeTabs(['/1 Mail', '/2 B'], 1, 'left', lookup)).toEqual({ lines: ['/1 Mail', '/2 B'], removed: 0 });

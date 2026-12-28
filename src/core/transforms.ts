@@ -251,8 +251,9 @@ export type CloseSide = 'left' | 'right' | 'others';
 /**
  * :closeleft, :closeright and :closeothers. Delete the lines of the tabs above line `at`
  * (to its left in the tab strip), below it, or both. Pinned tabs and new lines stay, and so
- * does line `at`. A group header left with no lines under it is deleted too. :closeothers
- * on a group header returns an error message, as no tab is there to keep.
+ * does line `at`. In a buffer of all windows only the cursor's window is touched. A group
+ * header left with no lines under it is deleted too. :closeothers on a header returns an
+ * error message, as no tab is there to keep.
  */
 export function closeTabs(
   lines: string[],
@@ -262,9 +263,13 @@ export function closeTabs(
 ): { lines: string[]; removed: number } | string {
   const parsed = lines.map(split);
   if (side === 'others' && parsed[at]?.header) return 'needs the cursor on a tab line';
+  const windowStart = lines.findLastIndex((l, i) => i <= at && WINDOW_HEADER.test(l));
+  const next = lines.findIndex((l, i) => i > at && WINDOW_HEADER.test(l));
+  const windowEnd = next === -1 ? lines.length : next;
   const drop = new Set<number>();
   parsed.forEach((l, i) => {
     if (i === at || l.header || l.id === undefined || lookup(l.id)?.pinned) return;
+    if (i < windowStart || i >= windowEnd) return;
     if (side === 'left' && i > at) return;
     if (side === 'right' && i < at) return;
     drop.add(i);

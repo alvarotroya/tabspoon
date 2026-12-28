@@ -655,4 +655,28 @@ test.describe('all windows', () => {
       .toBe(true);
     await expect(page.locator('.tb-window')).toHaveCount(3);
   });
+
+  test(':sort recent in :e windows uses the last-used time of tabs in every window', async ({
+    context,
+    sw,
+    openTab,
+    site,
+  }) => {
+    await openTab('Alpha');
+    await sw.evaluate((url) => chrome.windows.create({ url, focused: false }), `${site}/Gamma`);
+    await sw.evaluate((url) => chrome.windows.create({ url: [url, `${url}2`], focused: false }), `${site}/Beta`);
+    await expect.poll(async () => Object.keys(await windowsOf(sw)).length).toBe(4);
+    const page = await openEditorTab(context, sw, 'Alpha');
+    await keys(page, ':e windows<CR>');
+    await expect(page.locator('.tb-window')).toHaveCount(3);
+    // Beta opened active in its window; Beta2, used after it, must move above it.
+    await new Promise((r) => setTimeout(r, 20));
+    await activate(sw, 'Beta2');
+    await page.bringToFront();
+    await keys(page, ':sort recent<CR>');
+    await expect(page.locator('#message')).toContainText('Sorted by recent use');
+    const after = await lines(page);
+    expect(after.indexOf('Beta2')).toBeGreaterThan(-1);
+    expect(after.indexOf('Beta2')).toBeLessThan(after.indexOf('Beta'));
+  });
 });

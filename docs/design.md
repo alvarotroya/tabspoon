@@ -148,7 +148,7 @@ All of Vim's editing keys work through the CodeMirror Vim mode (counts, text obj
 These change only the text; the usual `:w` applies them. Each is one undo step.
 
 - `:sort[!] [title|url|domain|recent]`: sorts runs of tab lines with the same indentation between headers, blank lines and pinned tabs, so no tab changes group. Case-insensitive, numbers in natural order. `recent` (tab buffer only) puts the most recently used tab first, from `tabs.lastAccessed`; new lines go last. With a range, only those lines.
-- `:closeleft`, `:closeright`, `:closeothers`: delete the lines of the unpinned tabs above the cursor line, below it, or both. New lines stay, and a group header left with no lines goes too. `:closeothers` refuses on a group header.
+- `:closeleft`, `:closeright`, `:closeothers`: delete the lines of the unpinned tabs above the cursor line, below it, or both. New lines stay, and a group header left with no lines goes too. `:closeothers` refuses on a header. In `:e windows` they touch only the cursor's window.
 - `:groupby domain`: ungrouped, unpinned tabs on http(s) pages are grouped by host (without `www.`). A domain needs two tabs, or a group of that name already in the buffer, which then gets the tabs. A new group is placed at its first tab; Chrome picks its colour.
 - `:dedup`: of tab lines whose URL (without fragment) repeats, keeps the pinned one, else the active one, else the first. With a range, only duplicates within it.
 

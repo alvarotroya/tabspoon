@@ -69,8 +69,9 @@ export class TabBuffer implements Buffer {
   }
   sort(from: number, to: number | undefined, key: SortKey, reverse: boolean) {
     if (key !== 'recent') return this.sortBy(from, to, key, reverse, lookup(this.app));
-    void chromeTabs.query(this.app.windowId).then((tabs) => {
-      const used = new Map(tabs.map((t) => [t.id, t.lastAccessed]));
+    const windowIds = this.base.windows?.map((w) => w.id) ?? [this.app.windowId];
+    void Promise.all(windowIds.map((id) => chromeTabs.query(id))).then((windows) => {
+      const used = new Map(windows.flat().map((t) => [t.id, t.lastAccessed]));
       const known = lookup(this.app);
       this.sortBy(from, to, key, reverse, (id) => {
         const tab = known(id);
