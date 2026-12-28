@@ -1,6 +1,6 @@
 /**
- * Buffer rewrites behind :sort, :groupby, :dedup, :cleanurls, :closeleft and the URL toggle. They only change text; as with any
- * other edit, nothing happens to the tabs until the buffer is written.
+ * Buffer rewrites behind :sort, :groupby, :dedup, :cleanurls, the :close… commands and the URL toggle. They only change
+ * text; as with any other edit, nothing happens to the tabs until the buffer is written.
  */
 
 import type { IdLines } from './ids';
