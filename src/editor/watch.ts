@@ -8,6 +8,7 @@ import { vimIdle, whenVimIdle } from './vim';
  * buffer of all windows), or mark it stale.
  * A buffer with edits, or one in the middle of a Vim command (an open `:` prompt, a pending
  * operator), is not re-rendered: an unedited one is, once Vim is idle again.
+ * A popup closes with its window, but not during a write: the write closes it once applied.
  */
 export function watchWindow(app: EditorApp) {
   const scheduleChange = watchChanges(app.buffers.tabs, {
@@ -34,7 +35,7 @@ export function watchWindow(app: EditorApp) {
   chrome.tabGroups.onRemoved.addListener((g) => changed(g.windowId));
   chrome.windows.onCreated.addListener((w) => changed(w.id));
   chrome.windows.onRemoved.addListener((id) => {
-    if (id === app.windowId && app.isPopup) window.close();
+    if (id === app.windowId && app.isPopup && !app.buffers.tabs.busy) window.close();
     else changed(id);
   });
 }

@@ -72,10 +72,13 @@ export async function write(app: EditorApp, force = false): Promise<boolean> {
     }
     const keepTab = cursorTabId(view.state);
     const { failures, newWindows } = await applyPlan(p, app.buffers.tabs.base, app.windowId, app.selfTabId);
-    // Every tab of the editor's window was closed or moved away. In a popup the window
-    // closed with them; a tab editor stays.
+    // Every tab of the editor's window was closed or moved away. The window closed with
+    // them, and a popup closes with it; a tab editor stays.
     const homeShown = windowsOf(app.buffers.tabs.base).some((w) => w.id === app.windowId);
-    if (homeShown && !p.entries.some((e) => e.window === p.home) && app.selfTabId === undefined) return true;
+    if (homeShown && !p.entries.some((e) => e.window === p.home) && app.selfTabId === undefined) {
+      if (app.isPopup) window.close();
+      return true;
+    }
     // A new window takes the focus; give it back to the editor.
     if (newWindows > 0) {
       await chrome.windows.update(app.popupWindowId ?? app.windowId, { focused: true }).catch(() => undefined);

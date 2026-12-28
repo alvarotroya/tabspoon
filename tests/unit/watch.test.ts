@@ -101,6 +101,22 @@ describe('watching the window', () => {
     expect(reload).toHaveBeenCalledTimes(3);
   });
 
+  it('closes a popup with its window, but not while a write is applying', () => {
+    const close = vi.spyOn(window, 'close').mockImplementation(() => {});
+    const popup = new EditorApp('?window=1', document);
+    popup.view = app.view;
+    popup.windowId = 1;
+    listeners.clear();
+    watchWindow(popup);
+    popup.buffers.tabs.busy = true;
+    fire('windows.onRemoved', 1);
+    expect(close).not.toHaveBeenCalled();
+    popup.buffers.tabs.busy = false;
+    fire('windows.onRemoved', 1);
+    expect(close).toHaveBeenCalledTimes(1);
+    close.mockRestore();
+  });
+
   // #42: the reload swapped the editor state, which closed the prompt being typed in.
   it('leaves an open : prompt alone and reloads once it closes', () => {
     keys(':');
