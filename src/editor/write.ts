@@ -1,7 +1,7 @@
 import { applyPlan } from '../browser/apply';
 import { cannotOpen } from '../browser/platform';
 import { isSimple, planBuffer, rearrangedSince } from '../core/plan';
-import { windowsOf, type WindowState } from '../core/types';
+import type { WindowState } from '../core/types';
 import { switchTo, tabsName } from './buffers';
 import { cursorTabId, jumpToLine } from './cursor';
 import { confirmPlan, reportFailures, showMessage } from './dialogs';
@@ -72,13 +72,8 @@ export async function write(app: EditorApp, force = false): Promise<boolean> {
     }
     const keepTab = cursorTabId(view.state);
     const { failures, newWindows } = await applyPlan(p, app.buffers.tabs.base, app.windowId, app.selfTabId);
-    // Every tab of the editor's window was closed or moved away. The window closed with
-    // them, and a popup closes with it; a tab editor stays.
-    const homeShown = windowsOf(app.buffers.tabs.base).some((w) => w.id === app.windowId);
-    if (homeShown && !p.entries.some((e) => e.window === p.home) && app.selfTabId === undefined) {
-      if (app.isPopup) window.close();
-      return true;
-    }
+    // The popup's window closed, with its last tab; the popup closes below.
+    if (app.homeClosed) return true;
     // A new window takes the focus; give it back to the editor.
     if (newWindows > 0) {
       await chrome.windows.update(app.popupWindowId ?? app.windowId, { focused: true }).catch(() => undefined);
@@ -90,6 +85,7 @@ export async function write(app: EditorApp, force = false): Promise<boolean> {
   } finally {
     app.buffers.tabs.busy = false;
     app.dom.editor.removeAttribute('aria-busy');
+    if (app.homeClosed) window.close();
   }
 }
 

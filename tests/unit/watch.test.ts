@@ -23,11 +23,15 @@ const fire = (name: string, ...args: unknown[]) => {
 };
 
 const reload = vi.fn(async () => {});
-vi.mock('../../src/editor/tabs/buffer', () => ({ reload }));
+const readTarget = vi.fn(async (): Promise<never> => {
+  throw new Error('No window with id: 1.');
+});
+vi.mock('../../src/editor/tabs/buffer', () => ({ reload, readTarget }));
 
 const { EditorApp } = await import('../../src/editor/state');
 const { watchMode, vimIdle } = await import('../../src/editor/vim');
 const { watchWindow } = await import('../../src/editor/watch');
+const { write } = await import('../../src/editor/write');
 
 beforeAll(() => {
   // jsdom has no layout; CodeMirror only needs these to exist.
@@ -101,20 +105,45 @@ describe('watching the window', () => {
     expect(reload).toHaveBeenCalledTimes(3);
   });
 
-  it('closes a popup with its window, but not while a write is applying', () => {
-    const close = vi.spyOn(window, 'close').mockImplementation(() => {});
-    const popup = new EditorApp('?window=1', document);
-    popup.view = app.view;
-    popup.windowId = 1;
-    listeners.clear();
-    watchWindow(popup);
-    popup.buffers.tabs.busy = true;
-    fire('windows.onRemoved', 1);
-    expect(close).not.toHaveBeenCalled();
-    popup.buffers.tabs.busy = false;
-    fire('windows.onRemoved', 1);
-    expect(close).toHaveBeenCalledTimes(1);
-    close.mockRestore();
+  describe('a popup', () => {
+    let close: ReturnType<typeof vi.spyOn>;
+    let popup: InstanceType<typeof EditorApp>;
+    beforeEach(() => {
+      close = vi.spyOn(window, 'close').mockImplementation(() => {});
+      document.body.insertAdjacentHTML('beforeend', '<div id="message"></div><div id="editor"></div>');
+      popup = new EditorApp('?window=1', document);
+      popup.view = app.view;
+      popup.windowId = 1;
+      listeners.clear();
+      watchWindow(popup);
+    });
+    afterEach(() => {
+      close.mockRestore();
+      document.getElementById('message')?.remove();
+      document.getElementById('editor')?.remove();
+    });
+
+    it('closes with its window', () => {
+      fire('windows.onRemoved', 2);
+      expect(close).not.toHaveBeenCalled();
+      fire('windows.onRemoved', 1);
+      expect(close).toHaveBeenCalledTimes(1);
+    });
+
+    it('closes when a write ends, if its window closed during the write', async () => {
+      readTarget.mockImplementationOnce(async () => {
+        fire('windows.onRemoved', 1);
+        expect(close).not.toHaveBeenCalled();
+        throw new Error('No window with id: 1.');
+      });
+      expect(await write(popup)).toBe(false);
+      expect(close).toHaveBeenCalledTimes(1);
+    });
+
+    it('stays open after a write that left its window open', async () => {
+      expect(await write(popup)).toBe(false);
+      expect(close).not.toHaveBeenCalled();
+    });
   });
 
   // #42: the reload swapped the editor state, which closed the prompt being typed in.

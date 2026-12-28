@@ -22,7 +22,6 @@ function planOf(changes: Change[], extra: Partial<Plan> = {}): Plan {
     entries: [{ tab: { kind: 'existing', tabId: 1, line: 0 }, window: 'w1' }],
     groups: [],
     windows: [{ key: 'w1', existingId: 1, name: 'this window', line: -1 }],
-    home: 'w1',
     closeIds: [],
     navigate: [],
     changes,

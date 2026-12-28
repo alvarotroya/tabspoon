@@ -29,6 +29,8 @@ export class EditorApp {
   selfTabId: number | undefined;
   /** Popup mode: the popup window. */
   popupWindowId: number | undefined;
+  /** Popup mode: the edited window closed during a write; the popup closes when the write ends. */
+  homeClosed = false;
   /** Tab mode: the tab to return to when the editor closes. */
   fromTabId: number | undefined;
 

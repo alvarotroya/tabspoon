@@ -70,8 +70,6 @@ export interface Plan {
   groups: TargetGroup[];
   /** Existing windows that keep or get tabs, and new windows, in buffer order. */
   windows: TargetWindow[];
-  /** Key of the window the buffer was opened for. */
-  home: string;
   closeIds: number[];
   /** Existing tabs that load a new URL in place. */
   navigate: { tabId: number; url: string }[];
@@ -140,7 +138,6 @@ export function plan(
   const windows: TargetWindow[] = [];
   const seenWindows = new Set<number>();
   const windowSizes = new Map<string, number>();
-  const home = `w${base.windowId}`;
   let win: TargetWindow | undefined;
   const startWindow = (w: TargetWindow) => {
     win = w;
@@ -150,7 +147,12 @@ export function plan(
   };
   if (!base.windows) {
     seenWindows.add(base.windowId);
-    startWindow({ key: home, existingId: base.windowId, name: windowName(base, base.windowId), line: -1 });
+    startWindow({
+      key: `w${base.windowId}`,
+      existingId: base.windowId,
+      name: windowName(base, base.windowId),
+      line: -1,
+    });
   }
   const sourceWindow = (tabId: number) => baseWindows.get(windowOfTab(baseTabs.get(tabId)!, base));
 
@@ -311,7 +313,6 @@ export function plan(
     entries: ordered,
     groups,
     windows,
-    home,
     closeIds,
     navigate,
     changes: [],
