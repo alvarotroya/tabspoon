@@ -171,10 +171,12 @@ export async function applyPlan(
     });
   }
 
-  // Each window's active tab stays active, unless it closed or went to another window.
+  // Each window's active tab stays active, unless it closed or went to another window. Tabs
+  // outside the buffer, such as the editor's own, stay where they are.
   const windowOfEntry = new Map(p.entries.flatMap((e) => (e.tab.kind === 'existing' ? [[e.tab.tabId, e.window]] : [])));
   for (const [wid, activeId] of activeIds) {
-    if (p.closeIds.includes(activeId) || windowIds.get(windowOfEntry.get(activeId) ?? '') !== wid) continue;
+    const to = windowOfEntry.get(activeId);
+    if (p.closeIds.includes(activeId) || (to !== undefined && windowIds.get(to) !== wid)) continue;
     await api.update(activeId, { active: true }).catch(() => undefined);
   }
 

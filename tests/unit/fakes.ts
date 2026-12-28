@@ -161,7 +161,9 @@ export class FakeWindow implements TabsApi {
   }
   async duplicate(tabId: number) {
     const i = this.at(tabId);
-    const tab = { ...this.tabs[i]!, id: this.ids.tab++, active: false };
+    // Chrome and Firefox make the copy the active tab.
+    for (const t of this.tabs) t.active = false;
+    const tab = { ...this.tabs[i]!, id: this.ids.tab++, active: true };
     this.tabs.splice(i + 1, 0, tab);
     this.calls.push('duplicate');
     return { id: tab.id };
