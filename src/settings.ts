@@ -83,8 +83,12 @@ export function normalizeSettings(raw: unknown): Settings {
  * Settings live in `storage.sync`, so the browser carries them to the user's other devices
  * when its own sync is on (and keeps them on this device when it is off). Each save also
  * keeps a copy in `storage.local`: it is read when sync holds nothing, as after an update
- * from a version that kept settings only there, or when a save could not be synced.
+ * from a version that kept settings only there, and while it is marked `unsynced` because
+ * sync refused the last save. The custom CSS stays on each device, under its own local key:
+ * it can outgrow sync's 8 KB item quota, and it is saved at every pause in typing.
  */
+
+const CSS_KEY = 'customCss';
 
 async function syncedSettings(): Promise<unknown> {
   try {
@@ -96,16 +100,19 @@ async function syncedSettings(): Promise<unknown> {
 }
 
 export async function loadSettings(): Promise<Settings> {
-  const synced = await syncedSettings();
-  return normalizeSettings(synced !== undefined ? synced : (await chrome.storage.local.get(KEY))[KEY]);
+  const local = await chrome.storage.local.get([KEY, CSS_KEY]);
+  const mine = fieldsOf(local[KEY]);
+  const synced = mine.unsynced === true ? undefined : await syncedSettings();
+  const customCss = [local[CSS_KEY], mine.customCss, fieldsOf(synced).customCss].find((v) => typeof v === 'string');
+  return {
+    ...normalizeSettings(synced !== undefined ? synced : local[KEY]),
+    customCss: (customCss as string | undefined) ?? DEFAULTS.customCss,
+  };
 }
 
 let syncProblem: string | undefined;
 
-/**
- * Why the last save did not reach `storage.sync`, or undefined when it did. Sync allows
- * about 8 KB for the settings, which a long custom CSS can exceed.
- */
+/** Why the last save did not reach `storage.sync`, or undefined when it did. */
 export function settingsSyncProblem(): string | undefined {
   return syncProblem;
 }
@@ -114,21 +121,24 @@ let saving: Promise<unknown> = Promise.resolve();
 
 /**
  * Change some settings. Saves run one after another, so two close together cannot read the
- * same old settings and drop each other's change. When sync refuses them, the synced copy is
- * removed, so this device reads its local copy instead of an older synced one.
+ * same old settings and drop each other's change. The local copy is marked `unsynced` until
+ * sync takes the save, so this device never reads an older synced copy over its own change.
  */
 export function saveSettings(changes: Partial<Settings>): Promise<Settings> {
   const next = saving.then(async () => {
     const settings = { ...(await loadSettings()), ...changes };
-    await chrome.storage.local.set({ [KEY]: settings });
+    const { customCss, ...rest } = settings;
+    if (Object.keys(changes).every((k) => k === CSS_KEY)) {
+      await chrome.storage.local.set({ [CSS_KEY]: customCss });
+      return settings;
+    }
+    await chrome.storage.local.set({ [KEY]: { ...rest, unsynced: true }, [CSS_KEY]: customCss });
     try {
-      await chrome.storage.sync.set({ [KEY]: settings });
+      await chrome.storage.sync.set({ [KEY]: rest });
+      await chrome.storage.local.set({ [KEY]: rest });
       syncProblem = undefined;
     } catch (e) {
       syncProblem = e instanceof Error ? e.message : String(e);
-      await Promise.resolve()
-        .then(() => chrome.storage.sync.remove(KEY))
-        .catch(() => {});
     }
     return settings;
   });
@@ -143,7 +153,8 @@ export function saveSettings(changes: Partial<Settings>): Promise<Settings> {
  */
 export function onSettingsChanged(listener: (settings: Settings) => void) {
   chrome.storage.onChanged.addListener((changes, area) => {
-    if ((area === 'sync' || area === 'local') && KEY in changes) void saving.then(loadSettings).then(listener);
+    if ((area === 'sync' || area === 'local') && (KEY in changes || CSS_KEY in changes))
+      void saving.then(loadSettings).then(listener);
   });
 }
 

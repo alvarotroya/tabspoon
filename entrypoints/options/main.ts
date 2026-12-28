@@ -53,7 +53,7 @@ function showSyncProblem() {
   const problem = settingsSyncProblem();
   syncNote.hidden = !problem;
   syncNote.textContent = problem
-    ? `These settings are saved on this device only: sync storage refused them (${problem}). A shorter custom CSS fits.`
+    ? `These settings are saved on this device only: sync storage refused the last change (${problem}).`
     : '';
 }
 

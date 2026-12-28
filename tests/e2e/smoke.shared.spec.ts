@@ -63,8 +63,6 @@ test(':sort and :w reorder the tabs', async ({ driver }) => {
 test(":sort recent orders by the browser's lastAccessed, and :closeothers closes the rest", async ({ driver }) => {
   await driver.seedTabs(ABC);
   await driver.openManager();
-  // Finding the editor's window selects tabs in Firefox; reload to read the times as they are now.
-  await driver.keys(':e!<CR>');
   const used = await driver.run(
     async (titles) =>
       (await chrome.tabs.query({}))
@@ -74,7 +72,7 @@ test(":sort recent orders by the browser's lastAccessed, and :closeothers closes
     ABC,
   );
   await driver.keys(':sort recent<CR>');
-  expect(await lines(driver, ABC)).toEqual(used);
+  await expect.poll(() => lines(driver, ABC)).toEqual(used);
   await driver.keys('gg/Beta<CR>:closeothers<CR>');
   expect(await lines(driver, ABC)).toEqual(['Beta']);
   await write(driver);

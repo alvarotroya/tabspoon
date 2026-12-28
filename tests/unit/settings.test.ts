@@ -7,9 +7,9 @@ function area(limit?: number) {
   const store: Record<string, unknown> = {};
   return {
     store,
-    get: async (key: string) => {
+    get: async (keys: string | string[]) => {
       await later();
-      return { [key]: structuredClone(store[key]) };
+      return Object.fromEntries([keys].flat().map((k) => [k, structuredClone(store[k])]));
     },
     set: async (items: Record<string, unknown>) => {
       await later();
@@ -17,10 +17,6 @@ function area(limit?: number) {
         if (limit !== undefined && k.length + JSON.stringify(v).length > limit)
           throw new Error('QUOTA_BYTES_PER_ITEM quota exceeded');
       Object.assign(store, structuredClone(items));
-    },
-    remove: async (key: string) => {
-      await later();
-      delete store[key];
     },
   };
 }
@@ -121,18 +117,55 @@ describe('settings in sync storage', () => {
     expect(sync.store.settings).toMatchObject({ theme: 'nord', density: 'compact', confirm: 'simple' });
   });
 
-  it('keeps settings too large to sync on this device and says why', async () => {
-    sync.store.settings = { ...DEFAULTS, theme: 'dracula' };
+  it('keeps custom CSS over 8 KB on this device, without touching sync', async () => {
+    await saveSettings({ theme: 'dracula' });
+    const before = structuredClone(sync.store);
     const css = `/* ${'x'.repeat(9000)} */`;
     await saveSettings({ customCss: css });
-    expect(settingsSyncProblem()).toMatch(/QUOTA/);
-    expect(sync.store.settings).toBeUndefined();
+    expect(settingsSyncProblem()).toBeUndefined();
+    expect(sync.store).toEqual(before);
     const loaded = await loadSettings();
     expect(loaded.customCss).toBe(css);
     expect(loaded.theme).toBe('dracula');
-    await saveSettings({ customCss: '' });
+    await saveSettings({ density: 'compact' });
     expect(settingsSyncProblem()).toBeUndefined();
-    expect(sync.store.settings).toMatchObject({ customCss: '', theme: 'dracula' });
+    expect(sync.store.settings).not.toHaveProperty('customCss');
+    expect(await loadSettings()).toMatchObject({ customCss: css, density: 'compact', theme: 'dracula' });
+  });
+
+  it('keeps every change on this device while sync refuses writes, and syncs them once it takes one', async () => {
+    sync.store.settings = { ...DEFAULTS, theme: 'dracula' };
+    const set = sync.set;
+    sync.set = async () => {
+      throw new Error('MAX_WRITE_OPERATIONS_PER_MINUTE quota exceeded');
+    };
+    await saveSettings({ theme: 'nord' });
+    expect(settingsSyncProblem()).toMatch(/MAX_WRITE_OPERATIONS/);
+    await saveSettings({ customCss: 'a { color: red }' });
+    await saveSettings({ density: 'compact' });
+    expect(await loadSettings()).toMatchObject({ theme: 'nord', density: 'compact', customCss: 'a { color: red }' });
+    sync.set = set;
+    await saveSettings({ confirm: 'simple' });
+    expect(settingsSyncProblem()).toBeUndefined();
+    const { customCss: _, ...small } = DEFAULTS;
+    expect(sync.store.settings).toStrictEqual({ ...small, theme: 'nord', density: 'compact', confirm: 'simple' });
+    sync.store.settings = { ...DEFAULTS, theme: 'dracula' };
+    expect((await loadSettings()).theme).toBe('dracula');
+  });
+
+  it('moves the custom CSS an older version kept in the settings to its own local key', async () => {
+    local.store.settings = { ...DEFAULTS, customCss: 'a { color: red }' };
+    sync.store.settings = { ...DEFAULTS, theme: 'nord', customCss: 'b { color: blue }' };
+    expect(await loadSettings()).toMatchObject({ theme: 'nord', customCss: 'a { color: red }' });
+    await saveSettings({ density: 'compact' });
+    expect(local.store.customCss).toBe('a { color: red }');
+    expect(sync.store.settings).not.toHaveProperty('customCss');
+    expect(await loadSettings()).toMatchObject({ theme: 'nord', density: 'compact', customCss: 'a { color: red }' });
+  });
+
+  it('reads the custom CSS from synced settings an older version made, when this device has none', async () => {
+    sync.store.settings = { ...DEFAULTS, customCss: 'b { color: blue }' };
+    expect((await loadSettings()).customCss).toBe('b { color: blue }');
   });
 
   it('uses local storage when sync storage cannot be read', async () => {

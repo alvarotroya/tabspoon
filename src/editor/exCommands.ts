@@ -85,12 +85,11 @@ export function defineVimCommands(app: EditorApp) {
   const closeSide = (side: CloseSide, name: string) => (cm: { getCursor(): { line: number } }) => {
     if (tabsOnly(name)) return;
     rewrite(app, (lines) => {
-      const at = cm.getCursor().line;
-      if (side === 'others' && /^\s*\/g\d+ /.test(lines[at] ?? '')) {
-        showMessage(app, `${name} needs the cursor on a tab line`, 'error');
+      const r = closeTabs(lines, cm.getCursor().line, side, lookupTab);
+      if (typeof r === 'string') {
+        showMessage(app, `${name} ${r}`, 'error');
         return { lines, message: '' };
       }
-      const r = closeTabs(lines, at, side, lookupTab);
       const none = side === 'others' ? 'No other tabs' : `No tabs to the ${side}`;
       return {
         lines: r.lines,

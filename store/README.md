@@ -66,7 +66,7 @@ Screenshot captions, in upload order (the first one is the listing's lead image)
 | `tabs` | Read tab titles and addresses to show them in the editor; close, move, open and duplicate tabs, and load an address the user typed into a tab, when the user confirms. |
 | `tabGroups` | Show, create, rename, recolour and collapse tab groups. |
 | `favicon` (Chrome only) | Show each tab's icon next to its title, from the browser's icon cache. |
-| `storage` | Save the user's settings (tab or popup, theme, custom CSS), in sync storage so the browser's own sync can carry them to the user's other devices, and remember the popup window so the shortcut focuses it instead of opening a second one. Keep a copy of bookmarks the user deleted, so they can be restored. |
+| `storage` | Save the user's settings (tab or popup, theme) in sync storage, so the browser's own sync can carry them to the user's other devices, and their custom CSS on the device only. Remember the popup window so the shortcut focuses it instead of opening a second one. Keep a copy of bookmarks the user deleted, so they can be restored. |
 | `bookmarks` (optional) | Show the user's bookmarks and folders in the editor; create, rename, move and delete them, and change their addresses, when the user confirms. Requested only when the user opens the bookmark editor. |
 
 No host permissions, no content scripts, no remote code.

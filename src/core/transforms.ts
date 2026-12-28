@@ -251,15 +251,17 @@ export type CloseSide = 'left' | 'right' | 'others';
 /**
  * :closeleft, :closeright and :closeothers. Delete the lines of the tabs above line `at`
  * (to its left in the tab strip), below it, or both. Pinned tabs and new lines stay, and so
- * does line `at`. A group header left with no lines under it is deleted too.
+ * does line `at`. A group header left with no lines under it is deleted too. :closeothers
+ * on a group header returns an error message, as no tab is there to keep.
  */
 export function closeTabs(
   lines: string[],
   at: number,
   side: CloseSide,
   lookup: Lookup,
-): { lines: string[]; removed: number } {
+): { lines: string[]; removed: number } | string {
   const parsed = lines.map(split);
+  if (side === 'others' && parsed[at]?.header) return 'needs the cursor on a tab line';
   const drop = new Set<number>();
   parsed.forEach((l, i) => {
     if (i === at || l.header || l.id === undefined || lookup(l.id)?.pinned) return;

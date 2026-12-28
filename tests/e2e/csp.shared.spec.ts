@@ -7,10 +7,7 @@ test('custom CSS cannot load remote images, fonts or stylesheets', async ({ driv
   const customCss = `@import url("${site}/leak-import.css");
 @font-face { font-family: leak; src: url("${site}/leak-font.woff2"); }
 .cm-content { background-image: url("${site}/leak-image.png"); font-family: leak, monospace; }`;
-  await driver.run(async (css) => {
-    const { settings } = await chrome.storage.sync.get('settings');
-    await chrome.storage.sync.set({ settings: { ...(settings as object), customCss: css } });
-  }, customCss);
+  await driver.run((css) => chrome.storage.local.set({ customCss: css }), customCss);
   await driver.openManager();
   // The rule applies, so only the policy stops the requests.
   const background = await driver.inEditor(

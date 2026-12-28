@@ -260,7 +260,7 @@ Open the settings with `:options`, from `chrome://extensions` in Chrome, or from
 | Theme | System light/dark, Light, Dark, Tokyo Night, Tokyo Night Day, Catppuccin Mocha, Catppuccin Latte, Kanagawa Wave, Rosé Pine, Rosé Pine Dawn, Gruvbox Dark, Gruvbox Light, One Dark, Everforest Dark, Nightfox, Dracula, Nord, Solarized Dark, Solarized Light |
 | Custom CSS | Applied after the theme |
 
-Settings are kept in the browser's sync storage, so they follow you to your other devices when sync is on in Chrome or Firefox. A custom CSS longer than about 8 KB does not fit there; the settings page then says they are saved on this device only. **Export settings** and **Import settings** on the settings page save them to a JSON file and load them back.
+Settings are kept in the browser's sync storage, so they follow you to your other devices when sync is on in Chrome or Firefox. The custom CSS stays on each device and does not sync. If sync storage refuses a change, the settings page says the settings are saved on this device only. **Export settings** and **Import settings** on the settings page save them to a JSON file and load them back.
 
 <details>
 <summary>Custom CSS</summary>

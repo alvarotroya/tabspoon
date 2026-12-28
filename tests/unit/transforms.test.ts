@@ -97,37 +97,39 @@ describe('closeTabs', () => {
   const buffer = ['/1 Mail', '/2 B', '## G (blue)', '    /3 A', '    /5 B2', '/4 News', 'example.com', '/6 Docs'];
 
   it('closes the tabs above the cursor, keeping pinned tabs and new lines', () => {
-    const r = closeTabs(buffer, 5, 'left', lookup);
-    expect(r.lines).toEqual(['/1 Mail', '/4 News', 'example.com', '/6 Docs']);
-    expect(r.removed).toBe(3);
+    expect(closeTabs(buffer, 5, 'left', lookup)).toEqual({
+      lines: ['/1 Mail', '/4 News', 'example.com', '/6 Docs'],
+      removed: 3,
+    });
   });
 
   it('closes the tabs below the cursor', () => {
-    const r = closeTabs(buffer, 3, 'right', lookup);
-    expect(r.lines).toEqual(['/1 Mail', '/2 B', '## G (blue)', '    /3 A', 'example.com']);
-    expect(r.removed).toBe(3);
+    expect(closeTabs(buffer, 3, 'right', lookup)).toEqual({
+      lines: ['/1 Mail', '/2 B', '## G (blue)', '    /3 A', 'example.com'],
+      removed: 3,
+    });
   });
 
   it('closes all other tabs, and a group header left empty', () => {
-    const r = closeTabs(buffer, 1, 'others', lookup);
-    expect(r.lines).toEqual(['/1 Mail', '/2 B', 'example.com']);
-    expect(r.removed).toBe(4);
+    expect(closeTabs(buffer, 1, 'others', lookup)).toEqual({ lines: ['/1 Mail', '/2 B', 'example.com'], removed: 4 });
   });
 
   it('keeps a group header that still has lines', () => {
-    expect(closeTabs(buffer, 4, 'left', lookup).lines).toEqual([
-      '/1 Mail',
-      '## G (blue)',
-      '    /5 B2',
-      '/4 News',
-      'example.com',
-      '/6 Docs',
-    ]);
+    expect(closeTabs(buffer, 4, 'left', lookup)).toEqual({
+      lines: ['/1 Mail', '## G (blue)', '    /5 B2', '/4 News', 'example.com', '/6 Docs'],
+      removed: 2,
+    });
+  });
+
+  it('refuses :closeothers on a group header, with or without a hidden group id', () => {
+    expect(closeTabs(['/1 Mail', '## Work', '    /2 B', '/4 News'], 1, 'others', lookup)).toMatch(/tab line/);
+    expect(closeTabs(buffer, 2, 'others', lookup)).toMatch(/tab line/);
+    expect(closeTabs(['/1 Mail', '/g3 ## G (blue)', '    /2 B'], 1, 'others', lookup)).toMatch(/tab line/);
   });
 
   it('changes nothing when no tab is on that side', () => {
     expect(closeTabs(buffer, 0, 'left', lookup)).toEqual({ lines: buffer, removed: 0 });
-    expect(closeTabs(['/1 Mail', '/2 B'], 1, 'left', lookup).removed).toBe(0);
+    expect(closeTabs(['/1 Mail', '/2 B'], 1, 'left', lookup)).toEqual({ lines: ['/1 Mail', '/2 B'], removed: 0 });
   });
 });
 

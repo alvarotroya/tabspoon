@@ -32,7 +32,7 @@ Chrome's global shortcuts take priority over page keys, and Vimium does not run 
 
 ## Settings and themes
 
-Stored in `chrome.storage.sync`, with a copy in `chrome.storage.local` that is read when sync holds none (older versions kept settings only there, and a save sync refuses, such as a custom CSS over the 8 KB item quota, removes the synced copy). The settings page says when a save was not synced, and exports and imports the settings as a JSON file (`{ "kind": "tabspoon-settings", "version": 1, "settings": … }`; fields the file lacks keep their value). The settings: open in tab or popup, theme, custom CSS, line spacing (comfortable or compact), which view is used (titles, URLs or both; separately for tab and popup; `gd` and `gD` change it), whether simple writes skip the confirmation, and whether the first-run help was shown. All colours and sizes are CSS variables (`--tb-*`, defined in `src/styles/themes.css`); themes set them per `data-theme` on the root element, and the custom CSS is a `<style>` element applied after the theme. Open editors and the options page update live when settings change, including changes made from the editor (`gd`, `gD`, `:colorscheme`).
+Stored in `chrome.storage.sync`, with a copy in `chrome.storage.local` that is read when sync holds none (older versions kept settings only there) and while it is marked `unsynced` because sync refused the last save. The custom CSS stays on each device and does not sync: it is kept under its own `customCss` key in `chrome.storage.local`, since it can outgrow sync's 8 KB item quota and is saved at every pause in typing. The settings page says when a save was not synced, and exports and imports the settings as a JSON file (`{ "kind": "tabspoon-settings", "version": 1, "settings": … }`; fields the file lacks keep their value). The settings: open in tab or popup, theme, custom CSS, line spacing (comfortable or compact), which view is used (titles, URLs or both; separately for tab and popup; `gd` and `gD` change it), whether simple writes skip the confirmation, and whether the first-run help was shown. All colours and sizes are CSS variables (`--tb-*`, defined in `src/styles/themes.css`); themes set them per `data-theme` on the root element, and the custom CSS is a `<style>` element applied after the theme. Open editors and the options page update live when settings change, including changes made from the editor (`gd`, `gD`, `:colorscheme`).
 
 ## Buffer format
 
@@ -228,7 +228,7 @@ src/editor/          the editor page: CodeMirror 6 + @replit/codemirror-vim
   undoGroups.ts      one insert, one undo step
   tabs/              TabBuffer and tab model, reload, view switching and decorations
   bookmarks/         BookmarkBuffer (the second buffer behind :e bookmarks) and decorations
-src/settings.ts      settings in chrome.storage.sync (local copy), settings file
+src/settings.ts      settings in chrome.storage.sync (local copy, local-only custom CSS), settings file
 src/themes.ts        themes
 entrypoints/         page HTML, CSS and startup code
   background.ts      shortcut, toolbar icon, popup window management

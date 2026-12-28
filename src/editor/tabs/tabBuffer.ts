@@ -1,7 +1,8 @@
 import type { EditorState } from '@codemirror/state';
+import { chromeTabs } from '../../browser/tabsApi';
 import type { Rendered, View } from '../../core/render';
 import type { WindowState } from '../../core/types';
-import { cleanUrls, dedupLines, sortLines, type SortKey } from '../../core/transforms';
+import { cleanUrls, dedupLines, sortLines, type Lookup, type SortKey } from '../../core/transforms';
 import type { Buffer } from '../buffer';
 import { goToTab } from '../close';
 import { rewrite } from '../cursor';
@@ -67,8 +68,19 @@ export class TabBuffer implements Buffer {
     void goToTab(this.app);
   }
   sort(from: number, to: number | undefined, key: SortKey, reverse: boolean) {
+    if (key !== 'recent') return this.sortBy(from, to, key, reverse, lookup(this.app));
+    void chromeTabs.query(this.app.windowId).then((tabs) => {
+      const used = new Map(tabs.map((t) => [t.id, t.lastAccessed]));
+      const known = lookup(this.app);
+      this.sortBy(from, to, key, reverse, (id) => {
+        const tab = known(id);
+        return tab && { ...tab, lastAccessed: used.get(id) };
+      });
+    });
+  }
+  private sortBy(from: number, to: number | undefined, key: SortKey, reverse: boolean, look: Lookup) {
     rewrite(this.app, (lines) => {
-      const out = sortLines(lines, from, to ?? lines.length - 1, { key, reverse }, lookup(this.app));
+      const out = sortLines(lines, from, to ?? lines.length - 1, { key, reverse }, look);
       const how = `by ${key === 'recent' ? 'recent use' : key}${reverse ? ', reversed' : ''}`;
       return {
         lines: out,

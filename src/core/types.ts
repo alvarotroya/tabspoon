@@ -12,8 +12,6 @@ export interface TabState {
   active: boolean;
   /** NO_GROUP when the tab is not in a group. */
   groupId: number;
-  /** When the tab was last active, in milliseconds since the epoch, if the browser says. */
-  lastAccessed?: number;
   /** The favicon the browser reports; Firefox shows only this one. */
   favIconUrl?: string;
   /** The window the tab is in, in a buffer of all windows; else the state's window. */

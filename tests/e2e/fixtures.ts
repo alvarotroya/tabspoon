@@ -180,8 +180,10 @@ export async function triggerShortcut(sw: Worker, fromTitle?: string) {
   }, fromTitle);
 }
 
+/** Stores settings as the extension does: custom CSS in local storage, the rest in sync storage. */
 export async function setSettings(sw: Worker, settings: Record<string, unknown>) {
-  await sw.evaluate(async (changes) => {
+  await sw.evaluate(async ({ customCss, ...changes }) => {
+    if (customCss !== undefined) await chrome.storage.local.set({ customCss });
     const current = (await chrome.storage.sync.get('settings')).settings ?? {};
     await chrome.storage.sync.set({ settings: { ...current, ...changes } });
   }, settings);

@@ -22,7 +22,6 @@ export async function readWindow(windowId: number, api: TabsApi = chromeTabs): P
       active: t.active,
       groupId: t.groupId ?? NO_GROUP,
       ...(t.favIconUrl ? { favIconUrl: t.favIconUrl } : {}),
-      ...(t.lastAccessed ? { lastAccessed: t.lastAccessed } : {}),
     })),
     groups: groups.map((g) => ({
       id: g.id,

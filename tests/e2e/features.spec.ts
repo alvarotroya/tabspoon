@@ -20,6 +20,10 @@ async function storedSettings(sw: Worker): Promise<Settings> {
   return sw.evaluate(async () => (await chrome.storage.sync.get('settings')).settings as Settings);
 }
 
+async function storedCss(sw: Worker): Promise<unknown> {
+  return sw.evaluate(async () => (await chrome.storage.local.get('customCss')).customCss);
+}
+
 async function activate(sw: Worker, title: string) {
   await sw.evaluate(
     (t) => chrome.tabs.query({ title: t }).then(([tab]) => chrome.tabs.update(tab!.id!, { active: true })),
@@ -150,6 +154,20 @@ test.describe('commands', () => {
     expect((await layout(sw)).slice(0, 3)).toEqual(['Beta', 'Gamma', 'Alpha']);
   });
 
+  test(':sort recent uses the tabs visited after the editor opened', async ({ sw, openTab, openManager }) => {
+    for (const t of ['Alpha', 'Beta', 'Gamma']) await openTab(t);
+    const page = await openManager();
+    for (const t of ['Beta', 'Alpha']) {
+      await activate(sw, t);
+      await new Promise((r) => setTimeout(r, 20));
+    }
+    // Back to the same editor tab, as the shortcut does in tab mode.
+    await page.bringToFront();
+    await keys(page, ':sort recent<CR>');
+    await expect(page.locator('#message')).toContainText('Sorted by recent use');
+    expect((await lines(page)).slice(0, 3)).toEqual(['Alpha', 'Beta', 'Gamma']);
+  });
+
   test(':closeleft, :closeright and :closeothers close tabs around the cursor, keeping pinned tabs', async ({
     sw,
     openTab,
@@ -218,8 +236,9 @@ test.describe('look', () => {
     await page.getByLabel(/Only when tabs close/).check();
     await page.locator('input[name=viewTab][value=urls]').check();
     await page.locator('#css').fill(':root { --tb-max-width: 700px; }');
-    await expect.poll(async () => (await storedSettings(sw)).customCss).toBe(':root { --tb-max-width: 700px; }');
+    await expect.poll(() => storedCss(sw)).toBe(':root { --tb-max-width: 700px; }');
     const stored = await sw.evaluate(async () => (await chrome.storage.sync.get('settings')).settings);
+    expect(stored).not.toHaveProperty('customCss');
     expect(stored).toMatchObject({
       theme: 'gruvbox',
       openIn: 'popup',
@@ -268,6 +287,7 @@ test.describe('look', () => {
     await expect(page.locator('input[name=theme][value=dracula]')).toBeChecked();
     await expect(page.locator('#css')).toHaveValue(':root { --tb-max-width: 640px; }');
     expect(await storedSettings(sw)).toMatchObject({ theme: 'dracula', density: 'compact', seenHelp: true });
+    expect(await storedCss(sw)).toBe(':root { --tb-max-width: 640px; }');
 
     await page.locator('#import-file').setInputFiles({
       name: 'other.json',

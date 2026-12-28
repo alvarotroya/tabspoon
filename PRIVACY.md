@@ -21,7 +21,8 @@ Tabspoon has no host permissions and no content scripts, so it cannot read or ch
 
 ## What it stores
 
-- In the browser's sync extension storage, with a copy in its local extension storage: your settings (tab or popup, theme, custom CSS, line spacing, which view to use, whether to confirm simple writes, whether the first-run help was shown). If you turned on sync in Chrome or Firefox, the browser copies these settings to your other devices through your Google or Mozilla account, as it does for its own settings. Tabspoon does not see or control that copy. Your tabs and bookmarks are never put in sync storage.
+- In the browser's sync extension storage, with a copy in its local extension storage: your settings (tab or popup, theme, line spacing, which view to use, whether to confirm simple writes, whether the first-run help was shown). If you turned on sync in Chrome or Firefox, the browser copies these settings to your other devices through your Google or Mozilla account, as it does for its own settings. Tabspoon does not see or control that copy. Your tabs and bookmarks are never put in sync storage.
+- In the local extension storage only: your custom CSS. It stays on each device and does not sync.
 - In the local extension storage, before it deletes bookmarks: a copy of them, so `:undowrite` can restore them. The last 20 writes are kept.
 - In session storage, which the browser clears when it closes: the ID of the popup window.
 - `:export` saves a bookmarks HTML file, and **Export settings** a settings JSON file, through the browser's normal download, only when you run them.
