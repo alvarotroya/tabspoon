@@ -19,7 +19,7 @@ const fire = (name: string, ...args: unknown[]) => {
     ['onCreated', 'onRemoved', 'onMoved', 'onAttached', 'onDetached', 'onUpdated'].map((n) => [n, event(`tabs.${n}`)]),
   ),
   tabGroups: Object.fromEntries(['onCreated', 'onUpdated', 'onRemoved'].map((n) => [n, event(`tabGroups.${n}`)])),
-  windows: { onRemoved: event('windows.onRemoved') },
+  windows: { onCreated: event('windows.onCreated'), onRemoved: event('windows.onRemoved') },
 };
 
 const reload = vi.fn(async () => {});
@@ -83,8 +83,22 @@ describe('watching the window', () => {
 
   it('ignores other windows', () => {
     fire('tabs.onUpdated', 5, { title: 'New title' }, { windowId: 2 });
+    fire('windows.onCreated', { id: 3 });
+    fire('windows.onRemoved', 4);
     vi.advanceTimersByTime(200);
     expect(reload).not.toHaveBeenCalled();
+  });
+
+  it('follows every window, and windows opening and closing, in the buffer of all windows', () => {
+    app.buffers.tabs.scope = 'all';
+    fire('tabs.onUpdated', 5, { title: 'New title' }, { windowId: 2 });
+    vi.advanceTimersByTime(200);
+    expect(reload).toHaveBeenCalledTimes(1);
+    fire('windows.onCreated', { id: 3 });
+    vi.advanceTimersByTime(200);
+    fire('windows.onRemoved', 3);
+    vi.advanceTimersByTime(200);
+    expect(reload).toHaveBeenCalledTimes(3);
   });
 
   // #42: the reload swapped the editor state, which closed the prompt being typed in.

@@ -7,24 +7,41 @@ import { reload } from './tabs/buffer';
 import { isModified } from './tabs/model';
 import { swapState } from './vim';
 
+/** The name `switchTo` takes for the tab buffer as it is: one window or all of them. */
+export function tabsName(app: EditorApp): 'tabs' | 'windows' {
+  return app.buffers.tabs.scope === 'all' ? 'windows' : 'tabs';
+}
+
 /**
- * Put the tab or bookmark buffer on screen. The bookmark buffer is read, after asking for the
- * permission, the first time or when `path` names a folder to root it at.
+ * Put the tab or bookmark buffer on screen. `windows` is the tab buffer showing every
+ * window, `tabs` the tab buffer showing the editor's window. The bookmark buffer is read,
+ * after asking for the permission, the first time or when `path` names a folder to root it at.
  */
 export async function switchTo(
   app: EditorApp,
-  name: 'tabs' | 'bookmarks',
+  name: 'tabs' | 'windows' | 'bookmarks',
   path?: string,
   force = false,
   quiet = false,
 ) {
-  const { bookmarks } = app.buffers;
-  if (name === 'tabs') {
-    if (app.active === 'tabs') return;
+  const { bookmarks, tabs } = app.buffers;
+  let rescoped = false;
+  if (name === 'tabs' || name === 'windows') {
+    const scope = name === 'windows' ? 'all' : 'window';
+    if (tabs.scope !== scope) {
+      if (isModified(app) && !force) {
+        return showMessage(app, 'E37: No write since last change in tabs (add ! to override)', 'error');
+      }
+      tabs.scope = scope;
+      rescoped = true;
+    }
+    if (app.active === 'tabs' && !rescoped) return;
     await afterVimCommand();
-    app.active = 'tabs';
-    bookmarks.parked = swapState(app, app.buffers.tabs.parked!);
-    app.buffers.tabs.parked = undefined;
+    if (app.active !== 'tabs') {
+      app.active = 'tabs';
+      bookmarks.parked = swapState(app, tabs.parked!);
+      tabs.parked = undefined;
+    }
   } else if (!bookmarks.loaded || path !== undefined) {
     if (app.active === 'bookmarks' && bookmarks.isModified() && !force) {
       return showMessage(app, 'E37: No write since last change (add ! to override)', 'error');
@@ -55,8 +72,15 @@ export async function switchTo(
   updateBar(app);
   app.dom.help.dataset.buffer = app.active;
   app.view.focus();
-  if (!quiet) showMessage(app, app.active === 'tabs' ? 'Tabs' : `${bookmarks.name()}: Ctrl-^ goes back to tabs`);
-  if (app.active === 'tabs' && app.buffers.tabs.stale && !isModified(app)) await reload(app);
+  if (rescoped) await reload(app, { fresh: true });
+  else if (app.active === 'tabs' && tabs.stale && !isModified(app)) await reload(app);
+  if (!quiet) showMessage(app, switchMessage(app));
+}
+
+function switchMessage(app: EditorApp): string {
+  if (app.active === 'bookmarks') return `${app.buffers.bookmarks.name()}: Ctrl-^ goes back to tabs`;
+  if (app.buffers.tabs.scope === 'window') return 'Tabs';
+  return 'All windows. Move a line under another # header to move the tab there; a new # line opens a window';
 }
 
 /**
@@ -69,5 +93,5 @@ function afterVimCommand(): Promise<void> {
 
 /** Ctrl-^ and :e #: the other buffer. */
 export function alternate(app: EditorApp) {
-  void switchTo(app, app.active === 'tabs' ? 'bookmarks' : 'tabs');
+  void switchTo(app, app.active === 'tabs' ? 'bookmarks' : tabsName(app));
 }

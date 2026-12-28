@@ -19,8 +19,10 @@ import {
 
 function planOf(changes: Change[], extra: Partial<Plan> = {}): Plan {
   return {
-    entries: [{ tab: { kind: 'existing', tabId: 1, line: 0 } }],
+    entries: [{ tab: { kind: 'existing', tabId: 1, line: 0 }, window: 'w1' }],
     groups: [],
+    windows: [{ key: 'w1', existingId: 1, name: 'this window', line: -1 }],
+    home: 'w1',
     closeIds: [],
     navigate: [],
     changes,
@@ -74,6 +76,32 @@ describe('confirmation dialog', () => {
       ['Close', ['− A']],
       ['Open', ['+ https://x.com/']],
     ]);
+  });
+});
+
+describe('confirmation dialog across windows', () => {
+  it('lists tabs moved to another window, and windows opened and closed', () => {
+    const sections = changeSections(
+      planOf([
+        { kind: 'move-to-window', title: 'A', from: 'Window 1', to: 'new window' },
+        { kind: 'create-window', name: 'new window', size: 1 },
+        { kind: 'close-window', name: 'Window 2' },
+      ]),
+    );
+    expect(sections).toEqual([
+      ['Move to another window', ['A: Window 1 → new window']],
+      ['Windows', ['New window, 1 tab', 'Close: Window 2 (no tabs left)']],
+    ]);
+  });
+
+  it('counts window changes in the message after writing', () => {
+    const p = planOf([
+      { kind: 'move-to-window', title: 'A', from: 'Window 1', to: 'new window' },
+      { kind: 'move', title: 'B' },
+      { kind: 'create-window', name: 'new window', size: 1 },
+      { kind: 'close-window', name: 'Window 2' },
+    ]);
+    expect(appliedMessage(p, 'X')).toBe('Applied: moved 2, opened 1 window, closed 1 window');
   });
 });
 

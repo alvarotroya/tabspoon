@@ -1,8 +1,8 @@
 import { applyPlan } from '../browser/apply';
 import { cannotOpen } from '../browser/platform';
 import { isSimple, planBuffer, rearrangedSince } from '../core/plan';
-import type { WindowState } from '../core/types';
-import { switchTo } from './buffers';
+import { windowsOf, type WindowState } from '../core/types';
+import { switchTo, tabsName } from './buffers';
 import { cursorTabId, jumpToLine } from './cursor';
 import { confirmPlan, reportFailures, showMessage } from './dialogs';
 import type { EditorApp } from './state';
@@ -70,9 +70,15 @@ export async function write(app: EditorApp, force = false): Promise<boolean> {
       return false;
     }
     const keepTab = cursorTabId(view.state);
-    const { failures } = await applyPlan(p, app.buffers.tabs.base, app.windowId, app.selfTabId);
-    // Every tab was closed. In a popup the window closed with them; a tab editor stays.
-    if (p.entries.length === 0 && app.selfTabId === undefined) return true;
+    const { failures, newWindows } = await applyPlan(p, app.buffers.tabs.base, app.windowId, app.selfTabId);
+    // Every tab of the editor's window was closed or moved away. In a popup the window
+    // closed with them; a tab editor stays.
+    const homeShown = windowsOf(app.buffers.tabs.base).some((w) => w.id === app.windowId);
+    if (homeShown && !p.entries.some((e) => e.window === p.home) && app.selfTabId === undefined) return true;
+    // A new window takes the focus; give it back to the editor.
+    if (newWindows > 0) {
+      await chrome.windows.update(app.popupWindowId ?? app.windowId, { focused: true }).catch(() => undefined);
+    }
     await reload(app, { fresh: true, keepTab });
     if (failures.length > 0) reportFailures(app, failures);
     else showMessage(app, appliedMessage(p, reopenKey));
@@ -95,13 +101,13 @@ export async function writeAll(app: EditorApp, force: boolean) {
   for (const name of ['tabs', 'bookmarks'] as const) {
     const modified = app.buffers[name].isModified();
     if (!modified) continue;
-    await switchTo(app, name, undefined, false, true);
+    await switchTo(app, name === 'tabs' ? tabsName(app) : name, undefined, false, true);
     const ok = await app.buffers[name].write(force);
     // A failed write stays on screen with its errors.
     if (!ok) return false;
     results.push(`${name === 'tabs' ? 'Tabs' : 'Bookmarks'}: ${app.dom.message.textContent}`);
   }
-  await switchTo(app, start, undefined, false, true);
+  await switchTo(app, start === 'tabs' ? tabsName(app) : start, undefined, false, true);
   showMessage(app, results.length ? results.join(' · ') : 'No changes');
   return true;
 }

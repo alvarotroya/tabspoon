@@ -6,8 +6,8 @@ Tabspoon does not collect any data, and no data leaves your device. This policy 
 
 | Permission | Used for |
 |---|---|
-| `tabs` | Reading the titles, addresses and order of the tabs in the window you open the editor for, only to show them in the editor. |
-| `tabGroups` | Reading the names, colours and collapsed state of tab groups in that window, to show them as group headers. |
+| `tabs` | Reading the titles, addresses and order of the tabs in the window you open the editor for, or in all your windows after you type `:e windows`, only to show them in the editor. |
+| `tabGroups` | Reading the names, colours and collapsed state of tab groups in those windows, to show them as group headers. |
 | `favicon` (Chrome only) | Showing each tab's icon from the browser's own icon cache. This does not fetch anything from the web. In Firefox, Tabspoon shows the icon Firefox already holds for each open tab, and nothing else. |
 | `storage` | Keeping your settings and, for the bookmark editor, a copy of deleted bookmarks (see below). |
 | `bookmarks` (optional) | Reading and changing your bookmarks in the bookmark editor. Asked for only the first time you open it (`:e bookmarks`); you can refuse, and the tab editor still works. |

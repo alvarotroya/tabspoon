@@ -1,6 +1,6 @@
 import type { BookmarksApi, JournalStore } from '../../src/browser/bookmarks';
 import type { TabsApi } from '../../src/browser/tabsApi';
-import { NO_GROUP, type WindowState } from '../../src/core/types';
+import { NO_GROUP, windowOfTab, windowsOf, type WindowState } from '../../src/core/types';
 import type { JournalEntry } from '../../src/core/bookmarks/journal';
 import type { BookmarkNode } from '../../src/core/bookmarks/types';
 
@@ -102,7 +102,7 @@ export class MemoryJournal implements JournalStore {
   }
 }
 
-interface FakeTab {
+export interface FakeTab {
   id: number;
   groupId: number;
   pinned: boolean;
@@ -120,12 +120,12 @@ export class FakeWindow implements TabsApi {
   tabs: FakeTab[];
   groupInfo = new Map<number, { title: string; color: string; collapsed: boolean }>();
   calls: string[] = [];
-  private nextTab = 1000;
-  private nextGroup = 900;
 
   constructor(
     state: WindowState,
     readonly windowId = state.windowId,
+    /** The next tab and group ids; windows of one FakeBrowser share them. */
+    private ids = { tab: 1000, group: 900 },
   ) {
     this.tabs = state.tabs.map((t) => ({
       id: t.id,
@@ -143,7 +143,7 @@ export class FakeWindow implements TabsApi {
     if (i === -1) throw new Error(`No tab with id: ${id}.`);
     return i;
   }
-  private dropEmptyGroups() {
+  dropEmptyGroups() {
     for (const id of this.groupInfo.keys()) if (!this.tabs.some((t) => t.groupId === id)) this.groupInfo.delete(id);
   }
   private lastOfGroup(groupId: number): number {
@@ -154,14 +154,14 @@ export class FakeWindow implements TabsApi {
     return windowId === this.windowId ? this.tabs.map((t, index) => ({ ...t, index, windowId })) : [];
   }
   async create(p: { windowId: number; url: string; active: boolean }) {
-    const tab = { id: this.nextTab++, groupId: NO_GROUP, pinned: false, active: false, title: p.url, url: p.url };
+    const tab = { id: this.ids.tab++, groupId: NO_GROUP, pinned: false, active: false, title: p.url, url: p.url };
     this.tabs.push(tab);
     this.calls.push('create');
     return { id: tab.id };
   }
   async duplicate(tabId: number) {
     const i = this.at(tabId);
-    const tab = { ...this.tabs[i]!, id: this.nextTab++, active: false };
+    const tab = { ...this.tabs[i]!, id: this.ids.tab++, active: false };
     this.tabs.splice(i + 1, 0, tab);
     this.calls.push('duplicate');
     return { id: tab.id };
@@ -202,7 +202,7 @@ export class FakeWindow implements TabsApi {
     const tabs = o.tabIds.map((id) => this.tabs[this.at(id)]!);
     if (tabs.some((t) => t.pinned)) throw new Error('Cannot group pinned tabs.');
     if (o.groupId !== undefined && !this.groupInfo.has(o.groupId)) throw new Error(`No group with id: ${o.groupId}.`);
-    const groupId = o.groupId ?? this.nextGroup++;
+    const groupId = o.groupId ?? this.ids.group++;
     if (o.groupId === undefined) this.groupInfo.set(groupId, { title: '', color: 'grey', collapsed: false });
     // A new group forms where its first tab is; an existing one takes the tabs at its end.
     const anchor = o.groupId === undefined ? tabs[0]! : this.tabs[this.lastOfGroup(groupId)]!;
@@ -249,5 +249,123 @@ export class FakeWindow implements TabsApi {
     Object.assign(g, p);
     this.calls.push('updateGroup');
     return g;
+  }
+  async windows() {
+    return [{ id: this.windowId, incognito: false }];
+  }
+  async createWindow(): Promise<{ id?: number }> {
+    throw new Error('FakeWindow has one window; use FakeBrowser');
+  }
+  /** Take a tab out, as moving it to another window does: it leaves its group. */
+  take(id: number): FakeTab {
+    const tab = this.tabs.splice(this.at(id), 1)[0]!;
+    tab.groupId = NO_GROUP;
+    if (tab.active && this.tabs[0]) this.tabs[0].active = true;
+    tab.active = false;
+    this.dropEmptyGroups();
+    return tab;
+  }
+}
+
+/**
+ * Fake windows that share tab and group ids, as in Chrome: tabs move between windows, a
+ * window closes with its last tab, and `createWindow` opens one.
+ */
+export class FakeBrowser implements TabsApi {
+  all = new Map<number, FakeWindow>();
+  incognito = new Set<number>();
+  calls: string[] = [];
+  private ids = { tab: 1000, group: 900 };
+  private nextWindow = 500;
+
+  constructor(state: WindowState) {
+    for (const w of windowsOf(state)) {
+      const tabs = state.tabs.filter((t) => windowOfTab(t, state) === w.id);
+      const groups = state.groups.filter((g) => tabs.some((t) => t.groupId === g.id));
+      this.all.set(w.id, new FakeWindow({ windowId: w.id, tabs, groups }, w.id, this.ids));
+      if (w.incognito) this.incognito.add(w.id);
+    }
+  }
+
+  private holder(tabId: number): FakeWindow {
+    for (const w of this.all.values()) if (w.tabs.some((t) => t.id === tabId)) return w;
+    throw new Error(`No tab with id: ${tabId}.`);
+  }
+  private window(id: number): FakeWindow {
+    const w = this.all.get(id);
+    if (!w) throw new Error(`No window with id: ${id}.`);
+    return w;
+  }
+  private withGroup(groupId: number): FakeWindow {
+    for (const w of this.all.values()) if (w.groupInfo.has(groupId)) return w;
+    throw new Error(`No group with id: ${groupId}.`);
+  }
+  private prune() {
+    for (const [id, w] of this.all) if (w.tabs.length === 0) this.all.delete(id);
+  }
+
+  async query(windowId: number) {
+    return this.all.get(windowId)?.query(windowId) ?? [];
+  }
+  async create(p: { windowId: number; url: string; active: boolean }) {
+    return this.window(p.windowId).create(p);
+  }
+  async duplicate(tabId: number) {
+    return this.holder(tabId).duplicate(tabId);
+  }
+  async remove(tabIds: number | number[]) {
+    const ids = Array.isArray(tabIds) ? tabIds : [tabIds];
+    const holders = ids.map((id) => this.holder(id));
+    ids.forEach((id, i) => void holders[i]!.remove(id));
+    this.prune();
+  }
+  async update(tabId: number, p: { url?: string; active?: boolean }) {
+    return this.holder(tabId).update(tabId, p);
+  }
+  async move(tabId: number, p: { index: number; windowId?: number }) {
+    const from = this.holder(tabId);
+    if (p.windowId === undefined || p.windowId === from.windowId) return from.move(tabId, p);
+    const to = this.window(p.windowId);
+    if (this.incognito.has(to.windowId) !== this.incognito.has(from.windowId))
+      throw new Error('Tabs can only be moved to and from normal windows.');
+    to.tabs.push(from.take(tabId));
+    this.prune();
+    this.calls.push('move to window');
+    return to.move(tabId, { index: p.index });
+  }
+  async group(o: { groupId?: number; tabIds: number[]; createProperties?: { windowId: number } }) {
+    const w = o.groupId !== undefined ? this.withGroup(o.groupId) : this.window(o.createProperties!.windowId);
+    return w.group(o);
+  }
+  async ungroup(tabIds: number[]) {
+    for (const id of tabIds) await this.holder(id).ungroup([id]);
+  }
+  async groups(windowId: number) {
+    return this.all.get(windowId)?.groups(windowId) ?? [];
+  }
+  async getGroup(groupId: number) {
+    return this.withGroup(groupId).getGroup(groupId);
+  }
+  async updateGroup(groupId: number, p: { title?: string; color?: string; collapsed?: boolean }) {
+    return this.withGroup(groupId).updateGroup(groupId, p);
+  }
+  async windows() {
+    return [...this.all.keys()].map((id) => ({ id, incognito: this.incognito.has(id) }));
+  }
+  async createWindow(p: { tabId?: number; url?: string }) {
+    const id = this.nextWindow++;
+    const w = new FakeWindow({ windowId: id, tabs: [], groups: [] }, id, this.ids);
+    if (p.tabId !== undefined) {
+      const from = this.holder(p.tabId);
+      if (this.incognito.has(from.windowId)) this.incognito.add(id);
+      w.tabs.push({ ...from.take(p.tabId), active: true });
+    } else {
+      await w.create({ windowId: id, url: p.url!, active: true });
+      w.tabs[0]!.active = true;
+    }
+    this.all.set(id, w);
+    this.prune();
+    this.calls.push('createWindow');
+    return { id, tabs: w.tabs.map((t) => ({ id: t.id })) };
   }
 }

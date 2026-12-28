@@ -14,6 +14,14 @@ export type ParsedLine =
       collapsed?: boolean;
     }
   | {
+      kind: 'window';
+      line: number;
+      /** Window id from the hidden prefix; undefined for a header typed by the user. */
+      id?: number;
+      /** The header text, starting with `#`. */
+      text: string;
+    }
+  | {
       kind: 'tab';
       line: number;
       indented: boolean;
@@ -32,12 +40,18 @@ export type ParsedLine =
 type InvalidHeader = LineError & { kind: 'invalid-header' };
 export type PlannerLine = ParsedLine | InvalidHeader;
 
-const LINE = new RegExp(String.raw`^(\s*)(?:\/(g?)(\d+) |\/b(${BOOKMARK_ID}) )?(.*)$`);
+const LINE = new RegExp(String.raw`^(\s*)(?:\/([gw]?)(\d+) |\/b(${BOOKMARK_ID}) )?(.*)$`);
+
+/** Whether a line's text, after any hidden id, is a window header: one `#`, not the `##` of a group. */
+export function isWindowHeader(text: string): boolean {
+  return /^#(?!#)/.test(text);
+}
 
 export function parseLine(raw: string, line: number): PlannerLine {
   const m = LINE.exec(raw)!;
   const indent = m[1] ?? '';
   const isGroupId = m[2] === 'g';
+  const isWindowId = m[2] === 'w';
   const id = m[3] === undefined ? undefined : Number(m[3]);
   const bookmarkId = m[4];
   const text = (m[5] ?? '').trim();
@@ -52,7 +66,11 @@ export function parseLine(raw: string, line: number): PlannerLine {
     return { kind: 'tab', line, indented: indent.length > 0, bookmarkId, text, ...splitUrl(m[5] ?? '') };
   }
 
-  // The hidden prefix decides: a tab whose title starts with ## is still a tab.
+  // The hidden prefix decides: a tab whose title starts with # is still a tab.
+  if (isWindowId || (id === undefined && isWindowHeader(text))) {
+    if (!isWindowHeader(text)) return { kind: 'invalid-header', line, message: 'Window header must start with #' };
+    return { kind: 'window', line, id, text };
+  }
   if (isGroupId || (id === undefined && text.startsWith('##'))) {
     if (!text.startsWith('##')) return { kind: 'invalid-header', line, message: 'Group header must start with ##' };
     return parseHeader(text.slice(2).trim(), line, id);

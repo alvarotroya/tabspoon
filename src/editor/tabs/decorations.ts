@@ -24,6 +24,8 @@ export interface DecorationContext {
   /** Titles and URLs as rendered, to mark edited lines. */
   titles: Map<number, string>;
   urls: Map<number, string>;
+  /** Window headers as rendered, in the buffer of all windows. */
+  windows?: Map<number, string>;
   errors: LineError[];
   /** Widest title before the URL column, in characters. */
   titleWidth: number;
@@ -103,6 +105,19 @@ function letterIcon(pageUrl: string): HTMLElement {
   // Drawn by CSS, so the letter is not part of the line's text.
   el.dataset.letter = (host[0] ?? '').toUpperCase();
   return el;
+}
+
+/** Stands in for a window header's hidden id, or goes before a new one. */
+export class WindowMarkWidget extends WidgetType {
+  override eq() {
+    return true;
+  }
+  override toDOM() {
+    const span = document.createElement('span');
+    span.className = 'tb-window-mark';
+    span.setAttribute('aria-hidden', 'true');
+    return span;
+  }
 }
 
 export class GroupDotWidget extends WidgetType {
@@ -208,6 +223,7 @@ export function build(doc: Text, ctx: DecorationContext): DecorationSet {
     const prefix = prefixRange(line.text, line.from);
     const pl = parseLine(line.text, i - 1);
     const isHeader = !('message' in pl) && pl.kind === 'header';
+    const windowLine = !('message' in pl) && pl.kind === 'window' ? pl : undefined;
     const tabLine = !('message' in pl) && pl.kind === 'tab' ? pl : undefined;
     const error = errorsByLine.get(i - 1);
     const isNew = !prefix && line.text.trim() !== '';
@@ -228,10 +244,16 @@ export function build(doc: Text, ctx: DecorationContext): DecorationSet {
       }
     }
 
+    if (windowLine?.id !== undefined && !error) {
+      const was = ctx.windows?.get(windowLine.id);
+      if (was !== undefined && windowLine.text !== was) note = ['windows cannot be renamed', 'tb-warn-note'];
+    }
+
     const lineClass = [
       isHeader ? 'tb-header' : '',
+      windowLine ? 'tb-header tb-window' : '',
       error ? 'tb-error' : '',
-      isNew && !isHeader ? 'tb-new' : '',
+      isNew && !isHeader && !windowLine ? 'tb-new' : '',
       edited ? 'tb-edited' : '',
     ]
       .filter(Boolean)
@@ -246,6 +268,8 @@ export function build(doc: Text, ctx: DecorationContext): DecorationSet {
       if (prefix.id.kind === 'group') {
         const g = ctx.groups.get(prefix.id.id);
         widget = new GroupDotWidget(g?.color ?? 'grey');
+      } else if (prefix.id.kind === 'window') {
+        widget = new WindowMarkWidget();
       } else if (prefix.id.kind === 'bookmark') {
         // A bookmark line put into the tab buffer.
         widget = new TabIconWidget(tabLine?.url ?? '', false);
@@ -254,6 +278,9 @@ export function build(doc: Text, ctx: DecorationContext): DecorationSet {
         widget = new TabIconWidget(t?.url ?? '', t?.pinned ?? false, t?.favIconUrl);
       }
       builder.add(prefix.from, prefix.to, Decoration.replace({ widget }));
+    } else if (windowLine) {
+      const at = line.from + (line.text.length - line.text.trimStart().length);
+      builder.add(at, at, Decoration.widget({ widget: new WindowMarkWidget(), side: -1 }));
     } else if (isNew && !isHeader) {
       const at = line.from + (line.text.length - line.text.trimStart().length);
       builder.add(at, at, Decoration.widget({ widget: new NoteWidget('+', 'tb-plus'), side: -1 }));
@@ -292,7 +319,7 @@ export function build(doc: Text, ctx: DecorationContext): DecorationSet {
     } else if (note) {
       builder.add(line.to, line.to, Decoration.widget({ widget: new NoteWidget(note[0], note[1]), side: 3 }));
     } else if (isNew) {
-      const text = isHeader ? 'new group' : 'new tab';
+      const text = isHeader ? 'new group' : windowLine ? 'new window' : 'new tab';
       builder.add(line.to, line.to, Decoration.widget({ widget: new NoteWidget(text, 'tb-url tb-new-note'), side: 2 }));
     }
   }

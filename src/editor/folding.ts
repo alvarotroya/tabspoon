@@ -16,15 +16,30 @@ import { INDENT } from '../core/render';
 
 const indentOf = (text: string) => text.length - text.trimStart().length;
 
+const WINDOW_HEADER = /^\s*\/w\d+ /;
+
+/** A window header folds the lines up to the next window header, without trailing blank lines. */
+function windowFold(state: EditorState, number: number): { from: number; to: number } | null {
+  let last = number;
+  for (let n = number + 1; n <= state.doc.lines; n++) {
+    const text = state.doc.line(n).text;
+    if (WINDOW_HEADER.test(text)) break;
+    if (text.trim() !== '') last = n;
+  }
+  return last > number ? { from: state.doc.line(number).to, to: state.doc.line(last).to } : null;
+}
+
 /**
  * Folds by indentation: a line followed by more indented lines (a folder, a tab group
- * header) folds them. Moving the cursor into a fold, as a search does, opens it.
+ * header) folds them; a window header folds its window. Moving the cursor into a fold, as a
+ * search does, opens it.
  */
 export function folding(): Extension {
   return [
     foldService.of((state, from) => {
       const line = state.doc.lineAt(from);
       if (line.text.trim() === '') return null;
+      if (WINDOW_HEADER.test(line.text)) return windowFold(state, line.number);
       const indent = indentOf(line.text);
       let last = line.number;
       for (let n = line.number + 1; n <= state.doc.lines; n++) {

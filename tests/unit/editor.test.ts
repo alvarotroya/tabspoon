@@ -303,6 +303,30 @@ describe('decorations', () => {
     expect(classes).toContain('1:title edits are ignored');
     expect(classes).not.toContain('1:tb-edited');
   });
+
+  it('hide a window header id, and mark new and renamed window headers', () => {
+    const all: WindowState = {
+      ...state,
+      windows: [{ id: 1, incognito: false }],
+      tabs: state.tabs.map((t) => ({ ...t, windowId: 1 })),
+    };
+    const r = render(all);
+    const text = `${r.text.replace('# Window 1', '# Work')}\n# Later\n${r.text.split('\n')[1]}`;
+    const d = EditorState.create({ doc: text }).doc;
+    const notes: string[] = [];
+    const ctx = { ...context(), windows: r.windows };
+    build(d, ctx).between(0, d.length, (from, to, deco: Decoration) => {
+      const spec = deco.spec as { class?: string; widget?: { text?: string; constructor: { name: string } } };
+      const n = d.lineAt(from).number;
+      if (spec.class) notes.push(`${n}:${spec.class}`);
+      if (spec.widget?.text) notes.push(`${n}:${spec.widget.text}`);
+      if (from < to) notes.push(`${n}:hide ${d.sliceString(from, to)}`);
+    });
+    expect(notes).toContain('1:hide /w1 ');
+    expect(notes).toContain('1:tb-header tb-window');
+    expect(notes).toContain('1:windows cannot be renamed');
+    expect(notes).toContain('8:new window');
+  });
 });
 
 describe('editor setup', () => {

@@ -1,6 +1,6 @@
 # Vimium and Tabspoon
 
-Status: assessment, no work started.
+Status: assessment. Item 1 of [Features to port](#features-to-port), the buffer of all windows, is done (`:e windows`).
 
 Keep Vimium and Tabspoon as two extensions. Port the Vimium tab features that fit an editor: buffer edits or Ex commands that apply on `:w`.
 
@@ -51,14 +51,14 @@ The keys are the defaults from `background_scripts/commands.js`. The Tabspoon co
 | `<a-p>` | Pin or unpin the tab | Maybe | [design.md](../design.md#non-goals-for-the-mvp) lists pinning as a non-goal. |
 | `<a-m>` | Mute the tab, all tabs or the other tabs | Maybe | Possible as a marker on the line |
 | `<<` `>>` | Move the tab left or right | Has | `ddp`, `:m` |
-| `W` | Move the tab, or N tabs, to a new window | Port | Needs a buffer with more than one window |
+| `W` | Move the tab, or N tabs, to a new window | Has | Put the lines under a new `#` header |
 | `r` `R` | Reload the tab, or N tabs. `R` ignores the cache. | Maybe | `:reload` on a range |
 
 ### Vomnibar and search
 
 | Keys | Vimium | Tabspoon | Notes |
 | --- | --- | --- | --- |
-| `T` | Search the open tabs of all windows, then go to one | Port | A buffer of all windows, searched with `/` |
+| `T` | Search the open tabs of all windows, then go to one | Has | `:e windows`, `/`, `Enter` |
 | `b` `B` | Search bookmarks, then open one | Has | `:e bookmarks`, `/`, `Enter` |
 | `o` `O` | Search URLs, bookmarks, history, tabs and search engines | Maybe | History needs a new permission. For search engines, see [search shortcuts](search-shortcuts.md) (PR #78). |
 | `ge` `gE` | Edit the current URL | Has | Edit the URL on the line (`gd` shows URLs). |

@@ -4,7 +4,8 @@ import { watchChanges } from './buffer';
 import { vimIdle, whenVimIdle } from './vim';
 
 /**
- * Re-render the tab buffer when the window's tabs or groups change, or mark it stale.
+ * Re-render the tab buffer when the window's tabs or groups change (any window's, in the
+ * buffer of all windows), or mark it stale.
  * A buffer with edits, or one in the middle of a Vim command (an open `:` prompt, a pending
  * operator), is not re-rendered: an unedited one is, once Vim is idle again.
  */
@@ -16,7 +17,7 @@ export function watchWindow(app: EditorApp) {
     whenVimIdle: (fn) => whenVimIdle(app, fn),
   });
   const changed = (wid?: number) => {
-    if (wid !== undefined && wid !== app.windowId) return;
+    if (wid !== undefined && wid !== app.windowId && app.buffers.tabs.scope !== 'all') return;
     scheduleChange();
   };
   chrome.tabs.onCreated.addListener((t) => changed(t.windowId));
@@ -31,7 +32,9 @@ export function watchWindow(app: EditorApp) {
   chrome.tabGroups.onCreated.addListener((g) => changed(g.windowId));
   chrome.tabGroups.onUpdated.addListener((g) => changed(g.windowId));
   chrome.tabGroups.onRemoved.addListener((g) => changed(g.windowId));
+  chrome.windows.onCreated.addListener((w) => changed(w.id));
   chrome.windows.onRemoved.addListener((id) => {
     if (id === app.windowId && app.isPopup) window.close();
+    else changed(id);
   });
 }

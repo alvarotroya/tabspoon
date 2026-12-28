@@ -39,13 +39,14 @@ export async function openBookmark(app: EditorApp, url: string) {
   } else await closeTab(app, tab.id);
 }
 
-/** Enter on a tab line: switch to that tab and close the editor. */
+/** Enter on a tab line: switch to that tab, in its window, and close the editor. */
 export async function goToTab(app: EditorApp) {
   const id = cursorTabId(app.view.state);
   if (id === undefined) return;
+  const windowId = app.buffers.tabs.base.tabs.find((t) => t.id === id)?.windowId ?? app.windowId;
   try {
     await chrome.tabs.update(id, { active: true });
-    await chrome.windows.update(app.windowId, { focused: true });
+    await chrome.windows.update(windowId, { focused: true });
     app.closing = true;
     if (app.isPopup) window.close();
     else await closeTab(app, id);

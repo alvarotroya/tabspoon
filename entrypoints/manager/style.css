@@ -297,6 +297,19 @@ kbd {
   color: var(--tb-header);
 }
 
+/* A window header in the buffer of all windows: a small window outline. */
+.tb-window-mark {
+  display: inline-block;
+  box-sizing: border-box;
+  width: 12px;
+  height: 10px;
+  margin: 0 12px 0 1px;
+  border: 1.5px solid var(--tb-muted);
+  border-top-width: 3px;
+  border-radius: 2px;
+  vertical-align: 0;
+}
+
 .tb-url {
   margin-left: 24px;
   color: var(--tb-muted);

@@ -31,3 +31,20 @@ export async function readWindow(windowId: number, api: TabsApi = chromeTabs): P
     })),
   };
 }
+
+/**
+ * Every normal window, for the buffer of all windows: the windows in the order they were
+ * opened (their ids grow), each tab marked with its window. `windowId` is the editor's window.
+ */
+export async function readAllWindows(windowId: number, api: TabsApi = chromeTabs): Promise<WindowState> {
+  const infos = (await api.windows())
+    .filter((w): w is { id: number; incognito: boolean } => w.id !== undefined)
+    .sort((a, b) => a.id - b.id);
+  const states = await Promise.all(infos.map((w) => readWindow(w.id, api)));
+  return {
+    windowId,
+    windows: infos.map((w) => ({ id: w.id, incognito: w.incognito })),
+    tabs: states.flatMap((s) => s.tabs.map((t) => ({ ...t, windowId: s.windowId }))),
+    groups: states.flatMap((s) => s.groups),
+  };
+}

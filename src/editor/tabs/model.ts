@@ -76,6 +76,7 @@ export function context(
     groups: new Map(app.buffers.tabs.base.groups.map((g) => [g.id, g])),
     titles: app.buffers.tabs.rendered.titles,
     urls: app.buffers.tabs.rendered.urls,
+    windows: app.buffers.tabs.rendered.windows,
     errors,
     titleWidth: titleWidth(app),
     view: bufferView(app),

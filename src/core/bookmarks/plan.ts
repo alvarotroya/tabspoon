@@ -52,7 +52,7 @@ function newFields(
   tabs: TabLookup | undefined,
 ): { title: string; url?: string } | LineError {
   if (l.groupId !== undefined) {
-    const m = /^##\s*(.*?)\s*(?:\(([^()]*)\))?$/.exec(l.text);
+    const m = /^##?\s*(.*?)\s*(?:\(([^()]*)\))?$/.exec(l.text);
     return { title: m ? (m[1] ?? '') : l.text };
   }
   if (l.id !== undefined) {

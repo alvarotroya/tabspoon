@@ -14,6 +14,8 @@ export interface TabState {
   groupId: number;
   /** The favicon the browser reports; Firefox shows only this one. */
   favIconUrl?: string;
+  /** The window the tab is in, in a buffer of all windows; else the state's window. */
+  windowId?: number;
 }
 
 export interface GroupState {
@@ -23,11 +25,32 @@ export interface GroupState {
   collapsed: boolean;
 }
 
-/** The tabs of one window, in tab-strip order. */
+export interface WindowInfo {
+  id: number;
+  /** A private window: tabs cannot move between private and normal windows. */
+  incognito: boolean;
+}
+
+/**
+ * The tabs of one window, in tab-strip order. A buffer of all windows has `windows` too: the
+ * windows in order, each tab's `windowId` naming its window, and `windowId` the window the
+ * editor was opened for.
+ */
 export interface WindowState {
   windowId: number;
   tabs: TabState[];
   groups: GroupState[];
+  windows?: WindowInfo[];
+}
+
+/** The windows of a state: all of them, or the one window of a single-window buffer. */
+export function windowsOf(state: WindowState): WindowInfo[] {
+  return state.windows ?? [{ id: state.windowId, incognito: false }];
+}
+
+/** The window a tab of `state` is in. */
+export function windowOfTab(tab: TabState, state: WindowState): number {
+  return tab.windowId ?? state.windowId;
 }
 
 export interface LineError {

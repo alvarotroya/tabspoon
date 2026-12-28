@@ -514,3 +514,40 @@ test.describe('protection', () => {
     await expect(page.locator('.cm-lineNumbers .cm-gutterElement').filter({ hasText: /^2$/ })).toHaveCount(1);
   });
 });
+
+test.describe('all windows', () => {
+  /** The window id of each test page, by title. */
+  const windowsOf = (sw: Worker) =>
+    sw.evaluate(async () =>
+      Object.fromEntries((await chrome.tabs.query({ url: 'http://127.0.0.1/*' })).map((t) => [t.title, t.windowId])),
+    );
+
+  test(':e windows moves a tab to another window and opens a new window', async ({ context, sw, openTab, site }) => {
+    await openTab('Alpha');
+    await openTab('Beta');
+    await sw.evaluate((url) => chrome.windows.create({ url, focused: false }), `${site}/Gamma`);
+    await expect.poll(async () => Object.keys(await windowsOf(sw)).sort()).toEqual(['Alpha', 'Beta', 'Gamma']);
+    const before = await windowsOf(sw);
+    expect(before.Gamma).not.toBe(before.Alpha);
+
+    const page = await openEditorTab(context, sw, 'Alpha');
+    await keys(page, ':e windows<CR>');
+    await expect(page.locator('.tb-window')).toHaveCount(2);
+    // Search finds a tab in the other window; the line moves under that window's header.
+    await keys(page, '/Beta<CR>dd/Gamma<CR>p');
+    await write(page);
+    await expect.poll(async () => (await windowsOf(sw)).Beta).toBe(before.Gamma);
+
+    // A new # header with a line under it opens a window with that tab.
+    await keys(page, '/Alpha<CR>ddGo# Later<Esc>p');
+    await expect(page.locator('.tb-window')).toHaveCount(3);
+    await write(page);
+    await expect
+      .poll(async () => {
+        const now = await windowsOf(sw);
+        return now.Alpha !== before.Alpha && now.Alpha !== before.Gamma;
+      })
+      .toBe(true);
+    await expect(page.locator('.tb-window')).toHaveCount(3);
+  });
+});

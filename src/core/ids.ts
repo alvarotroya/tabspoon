@@ -1,14 +1,18 @@
 /**
- * The hidden id at the start of a line: `/123 ` a tab, `/g45 ` a tab group, `/b67 ` a
- * bookmark or folder. Bookmark ids are digits in Chrome and 12-character GUIDs such as
+ * The hidden id at the start of a line: `/123 ` a tab, `/g45 ` a tab group, `/w8 ` a window,
+ * `/b67 ` a bookmark or folder. Bookmark ids are digits in Chrome and 12-character GUIDs such as
  * `toolbar_____` in Firefox.
  */
 export const BOOKMARK_ID = String.raw`(?:\d+|[\w-]{12})`;
 
-/** Indent, then the whole prefix with its space; then a tab id, a group id or a bookmark id. */
-export const ID_PREFIX = new RegExp(String.raw`^(\s*)(\/(?:(\d+)|g(\d+)|b(${BOOKMARK_ID})) )`);
+/** Indent, then the whole prefix with its space; then a tab id, a group id, a window id or a bookmark id. */
+export const ID_PREFIX = new RegExp(String.raw`^(\s*)(\/(?:(\d+)|g(\d+)|w(\d+)|b(${BOOKMARK_ID})) )`);
 
-export type LineId = { kind: 'tab'; id: number } | { kind: 'group'; id: number } | { kind: 'bookmark'; id: string };
+export type LineId =
+  | { kind: 'tab'; id: number }
+  | { kind: 'group'; id: number }
+  | { kind: 'window'; id: number }
+  | { kind: 'bookmark'; id: string };
 
 /** The id prefix of a line: where it starts and ends in `text`, and what it names. */
 export function lineId(text: string): { start: number; end: number; id: LineId } | undefined {
@@ -18,7 +22,8 @@ export function lineId(text: string): { start: number; end: number; id: LineId }
   const end = start + m[2]!.length;
   if (m[3] !== undefined) return { start, end, id: { kind: 'tab', id: Number(m[3]) } };
   if (m[4] !== undefined) return { start, end, id: { kind: 'group', id: Number(m[4]) } };
-  return { start, end, id: { kind: 'bookmark', id: m[5]! } };
+  if (m[5] !== undefined) return { start, end, id: { kind: 'window', id: Number(m[5]) } };
+  return { start, end, id: { kind: 'bookmark', id: m[6]! } };
 }
 
 /** The bookmark id of a line, if it has one. */

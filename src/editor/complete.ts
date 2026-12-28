@@ -11,7 +11,7 @@ export const COMMANDS: [name: string, short: string, description: string][] = [
   ['wq', 'wq', 'Apply and close'],
   ['xit', 'x', 'Apply and close'],
   ['quit', 'q', 'Close (:q! discards changes)'],
-  ['edit', 'e', 'Reload (:e! discards changes); :e bookmarks, :e tabs, :e # switch buffers'],
+  ['edit', 'e', 'Reload (:e! discards changes); :e windows, :e bookmarks, :e tabs, :e # switch buffers'],
   ['wall', 'wa', 'Apply changes in both buffers'],
   ['bm', 'bm', 'Edit bookmarks; :bm folder roots the buffer at a folder'],
   ['undowrite', 'undow', 'Put back the bookmarks the last write deleted'],
@@ -105,7 +105,7 @@ export function complete(input: string, themes: string[], folders: string[] = []
   });
   switch (commandOf(name!)) {
     case 'edit':
-      return pickPath(['bookmarks', 'tabs', '#', ...folders.map((f) => `bookmarks/${f}`)]);
+      return pickPath(['bookmarks', 'tabs', 'windows', '#', ...folders.map((f) => `bookmarks/${f}`)]);
     case 'bm':
       return pickPath(folders);
     case 'set':

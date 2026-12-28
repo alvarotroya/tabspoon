@@ -45,7 +45,12 @@ function corpus<T extends { name: string; view: View; buffer: string[]; expected
 }
 
 type TabCase = Omit<Case<never>, 'input'> & {
-  window: { tabs: (Partial<WindowState['tabs'][number]> & { id: number })[]; groups: WindowState['groups'] };
+  window: {
+    tabs: (Partial<WindowState['tabs'][number]> & { id: number })[];
+    groups: WindowState['groups'];
+    /** A buffer of all windows; each tab then names its window. */
+    windows?: WindowState['windows'];
+  };
 };
 
 corpus<TabCase>('tabs.jsonl', (c) => {
@@ -53,6 +58,7 @@ corpus<TabCase>('tabs.jsonl', (c) => {
     windowId: 1,
     tabs: c.window.tabs.map((t) => ({ title: '', url: '', pinned: false, active: false, groupId: NO_GROUP, ...t })),
     groups: c.window.groups,
+    ...(c.window.windows ? { windows: c.window.windows } : {}),
   };
   const rendered = render(state, viewOptions(c.view));
   const r = planBuffer(state, { ...rendered, urlView: c.view === 'urls' }, c.buffer.join('\n'));

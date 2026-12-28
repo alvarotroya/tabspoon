@@ -14,14 +14,20 @@ import { bufferStats, bufferView, isModified, lookup } from './model';
 /** The tab buffer's operations, using the editor page's tab state. */
 export class TabBuffer implements Buffer {
   base!: WindowState;
+  /** The editor's window, or every window, each under a `# Window` header (:e windows). */
+  scope: 'window' | 'all' = 'window';
   rendered!: Rendered;
   renderedTexts: string[] = [];
   chosenView: View = 'both';
   stale = false;
   busy = false;
   parked?: EditorState;
-  readonly label = 'tabspoon';
-  readonly changedLabel = 'window';
+  get label() {
+    return this.scope === 'all' ? 'all windows' : 'tabspoon';
+  }
+  get changedLabel() {
+    return this.scope === 'all' ? 'windows' : 'window';
+  }
   readonly hints: [string, string, boolean?][] = [
     [':w', 'apply', true],
     ['q', 'close'],
@@ -37,6 +43,7 @@ export class TabBuffer implements Buffer {
     const groups = new Set(this.base.tabs.map((t) => t.groupId).filter((g) => g !== -1)).size;
     const { dup, edited } = bufferStats(this.app);
     const parts = [plural(this.base.tabs.length, 'tab'), plural(groups, 'group')];
+    if (this.base.windows) parts.unshift(plural(this.base.windows.length, 'window'));
     if (dup) parts.push(`${dup} dup`);
     if (edited) parts.push(`~${edited}`);
     return { parts };
