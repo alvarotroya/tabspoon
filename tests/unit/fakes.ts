@@ -352,18 +352,21 @@ export class FakeBrowser implements TabsApi {
   async windows() {
     return [...this.all.keys()].map((id) => ({ id, incognito: this.incognito.has(id) }));
   }
-  async createWindow(p: { tabId?: number; url?: string }) {
+  /** As in Chrome, the window is private only with `incognito`, and takes only tabs of its kind. */
+  async createWindow(p: { tabId?: number; url?: string; incognito?: boolean }) {
     const id = this.nextWindow++;
     const w = new FakeWindow({ windowId: id, tabs: [], groups: [] }, id, this.ids);
     if (p.tabId !== undefined) {
       const from = this.holder(p.tabId);
-      if (this.incognito.has(from.windowId)) this.incognito.add(id);
+      if (this.incognito.has(from.windowId) !== (p.incognito ?? false))
+        throw new Error('Tabs can only be moved between windows in the same profile.');
       w.tabs.push({ ...from.take(p.tabId), active: true });
     } else {
       await w.create({ windowId: id, url: p.url!, active: true });
       w.tabs[0]!.active = true;
     }
     this.all.set(id, w);
+    if (p.incognito) this.incognito.add(id);
     this.prune();
     this.calls.push('createWindow');
     return { id, tabs: w.tabs.map((t) => ({ id: t.id })) };

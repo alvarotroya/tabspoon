@@ -46,7 +46,7 @@ export function changeSections(p: Plan): Section[] {
     ],
     ['Skipped', p.warnings.map((w) => w.message), 'warn'],
     [
-      'Ignored (tabs cannot be renamed; titles are restored)',
+      'Ignored (tabs and windows cannot be renamed; names are restored)',
       p.ignored.map((w) => `Line ${w.line + 1}: ${w.message.replace(/^Title edits are ignored: /, '')}`),
       'warn',
     ],
@@ -78,7 +78,7 @@ export function appliedMessage(p: Plan, reopenKey: string): string {
     p.changes.length - closed - opened - count('navigate') - moved - count('create-window') - count('close-window');
   if (grouped) parts.push(plural(grouped, 'group change'));
   let text = `Applied: ${parts.join(', ')}`;
-  if (p.ignored.length) text += `. Ignored ${plural(p.ignored.length, 'title edit')}`;
+  if (p.ignored.length) text += `. Ignored ${plural(p.ignored.length, 'rename')}`;
   if (closed) text += `. ${reopenKey} reopens closed tabs`;
   return text;
 }

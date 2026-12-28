@@ -223,7 +223,7 @@ export function build(doc: Text, ctx: DecorationContext): DecorationSet {
     const prefix = prefixRange(line.text, line.from);
     const pl = parseLine(line.text, i - 1);
     const isHeader = !('message' in pl) && pl.kind === 'header';
-    const windowLine = !('message' in pl) && pl.kind === 'window' ? pl : undefined;
+    const windowLine = ctx.windows && !('message' in pl) && pl.kind === 'window' ? pl : undefined;
     const tabLine = !('message' in pl) && pl.kind === 'tab' ? pl : undefined;
     const error = errorsByLine.get(i - 1);
     const isNew = !prefix && line.text.trim() !== '';

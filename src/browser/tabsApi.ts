@@ -42,8 +42,15 @@ export interface TabsApi {
   updateGroup(groupId: number, props: { title?: string; color?: string; collapsed?: boolean }): Promise<unknown>;
   /** The normal browser windows (not popups or devtools), in any order. */
   windows(): Promise<{ id?: number; incognito: boolean }[]>;
-  /** A new window holding an existing tab, moved there, or a new tab with `url`. */
-  createWindow(props: { tabId?: number; url?: string }): Promise<{ id?: number; tabs?: { id?: number }[] } | undefined>;
+  /**
+   * A new window holding an existing tab, moved there, or a new tab with `url`. `incognito`
+   * must match the tab's window: Chrome opens the window in the calling page's profile otherwise.
+   */
+  createWindow(props: {
+    tabId?: number;
+    url?: string;
+    incognito?: boolean;
+  }): Promise<{ id?: number; tabs?: { id?: number }[] } | undefined>;
 }
 
 /** The real browser. */

@@ -51,7 +51,7 @@ The keys are the defaults from `background_scripts/commands.js`. The Tabspoon co
 | `<a-p>` | Pin or unpin the tab | Maybe | [design.md](../design.md#non-goals-for-the-mvp) lists pinning as a non-goal. |
 | `<a-m>` | Mute the tab, all tabs or the other tabs | Maybe | Possible as a marker on the line |
 | `<<` `>>` | Move the tab left or right | Has | `ddp`, `:m` |
-| `W` | Move the tab, or N tabs, to a new window | Has | Put the lines under a new `#` header |
+| `W` | Move the tab, or N tabs, to a new window | Has | In `:e windows`, put the lines under a new `#` header |
 | `r` `R` | Reload the tab, or N tabs. `R` ignores the cache. | Maybe | `:reload` on a range |
 
 ### Vomnibar and search

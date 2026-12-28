@@ -59,7 +59,7 @@ describe('confirmation dialog', () => {
   it('lists ignored title edits by line', () => {
     const p = planOf([], { ignored: [{ line: 2, message: 'Title edits are ignored: "Code"' }] });
     expect(changeSections(p)).toEqual([
-      ['Ignored (tabs cannot be renamed; titles are restored)', ['Line 3: "Code"'], 'warn'],
+      ['Ignored (tabs and windows cannot be renamed; names are restored)', ['Line 3: "Code"'], 'warn'],
     ]);
   });
 
@@ -117,7 +117,7 @@ describe('message after writing', () => {
       { ignored: [{ line: 0, message: '' }] },
     );
     expect(appliedMessage(p, '⌘⇧T')).toBe(
-      'Applied: closed 1, loaded 1, moved 1, 1 group change. Ignored 1 title edit. ⌘⇧T reopens closed tabs',
+      'Applied: closed 1, loaded 1, moved 1, 1 group change. Ignored 1 rename. ⌘⇧T reopens closed tabs',
     );
   });
 

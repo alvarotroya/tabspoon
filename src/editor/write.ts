@@ -36,6 +36,7 @@ export async function write(app: EditorApp, force = false): Promise<boolean> {
         urlView: bufferView(app) === 'urls',
         bookmarkUrl: (id) => bookmarks.base?.nodes.get(id)?.url,
         cannotOpen,
+        selfWindow: app.selfTabId !== undefined ? app.windowId : undefined,
       },
       view.state.doc.toString(),
       current,
@@ -52,7 +53,7 @@ export async function write(app: EditorApp, force = false): Promise<boolean> {
     if (p.changes.length === 0 && p.warnings.length === 0) {
       if (p.ignored.length > 0) {
         await reload(app, { fresh: true, keepTab: cursorTabId(view.state) });
-        showMessage(app, 'No changes. Tabs cannot be renamed, so the edited titles were restored');
+        showMessage(app, 'No changes. Tabs and windows cannot be renamed, so the edited names were restored');
       } else showMessage(app, 'No changes');
       return true;
     }

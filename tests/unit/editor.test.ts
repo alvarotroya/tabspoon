@@ -327,6 +327,20 @@ describe('decorations', () => {
     expect(notes).toContain('1:windows cannot be renamed');
     expect(notes).toContain('8:new window');
   });
+
+  it('show a # line in the single-window buffer as a new tab line, not a window', () => {
+    const d = EditorState.create({ doc: `${rendered.text}\n# Later` }).doc;
+    const notes: string[] = [];
+    build(d, context()).between(0, d.length, (from, _to, deco: Decoration) => {
+      const spec = deco.spec as { class?: string; widget?: { text?: string } };
+      if (d.lineAt(from).number !== d.lines) return;
+      if (spec.class) notes.push(spec.class);
+      if (spec.widget?.text) notes.push(spec.widget.text);
+    });
+    expect(notes).toContain('new tab');
+    expect(notes).not.toContain('new window');
+    expect(notes.some((c) => c.includes('tb-window'))).toBe(false);
+  });
 });
 
 describe('editor setup', () => {

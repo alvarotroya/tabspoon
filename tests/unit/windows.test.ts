@@ -188,13 +188,29 @@ describe('buffer of all windows', () => {
     expect(rearrangedSince(all, reordered)).toBe(false);
   });
 
-  it('opens a new window from a # header in the single-window buffer', () => {
+  it('refuses a # header in the single-window buffer', () => {
     const one: WindowState = { windowId: 1, tabs: [tab(1), tab(2), tab(3)], groups: [] };
-    const p = planned(['/1 Tab 1', '/3 Tab 3', '# Later', '/2 Tab 2'], one);
-    expect(p.changes).toEqual([
-      { kind: 'create-window', name: 'new window', size: 1 },
-      { kind: 'move-to-window', title: 'Tab 2', from: 'this window', to: 'new window' },
+    const r = planLines(['/1 Tab 1', '/3 Tab 3', '# Later', '/2 Tab 2'], one);
+    expect(r.ok ? [] : r.errors).toEqual([
+      { line: 2, message: '"# Later" is not a URL. Window headers work in :e windows' },
     ]);
+  });
+
+  it('does not close a window that showed no tabs, or the one holding the editor', () => {
+    // A window whose only tab is the editor's own, which the buffer leaves out.
+    const withEditorWindow: WindowState = { ...all, windows: [...all.windows!, { id: 4, incognito: false }] };
+    const lines = render(withEditorWindow, { urls: false }).text.split('\n');
+    expect(lines.at(-1)).toBe('/w4 # Window 4');
+    expect(planned(lines, withEditorWindow).changes).toEqual([]);
+
+    // Every tab of the editor's window moves away; the editor tab keeps the window open.
+    const text = pick(0, 5, 6, 7, 1, 2, 3, 4, 8, 9).join('\n');
+    const r = planBuffer(all, { ...render(all, { urls: false }), selfWindow: 1 }, text);
+    if (!r.ok) throw new Error(JSON.stringify(r.errors));
+    expect(r.plan.changes.filter((c) => c.kind === 'close-window')).toEqual([]);
+    expect(r.plan.changes.filter((c) => c.kind === 'move-to-window')).toHaveLength(3);
+    const elsewhere = planBuffer(all, { ...render(all, { urls: false }), selfWindow: 2 }, text);
+    expect(elsewhere.ok && elsewhere.plan.changes).toContainEqual({ kind: 'close-window', name: 'Window 1' });
   });
 });
 
@@ -328,10 +344,31 @@ describe('applying a plan across windows', () => {
     expect(fake.all.get(1)!.tabs.find((t) => t.active)?.id).toBe(11);
   });
 
-  it('moves tabs to a new window from the single-window buffer', async () => {
-    const one: WindowState = { windowId: 1, tabs: [tab(1), tab(2), tab(3)], groups: [] };
-    const { fake, failures } = await write(() => ['/1 Tab 1', '/3 Tab 3', '# Later', '/2 Tab 2'], one);
+  it("opens a window's new tab before a new window takes its last tab", async () => {
+    // Window 2 has one tab; it goes to a new window and a typed URL takes its place.
+    const lone: WindowState = { ...all, tabs: all.tabs.filter((t) => t.id !== 22) };
+    const { fake, failures, newWindows } = await write(
+      (lines) => [...lines.slice(0, 6), 'example.org', ...lines.slice(7), '# Later', lines[6]!],
+      lone,
+    );
     expect(failures).toEqual([]);
-    expect(Object.values(layouts(fake))).toEqual([['Tab 1', 'Tab 3'], ['Tab 2']]);
+    expect(newWindows).toBe(1);
+    expect(layout(fake.all.get(2)!)).toEqual(['https://example.org/']);
+    const [, created] = [...fake.all].find(([id]) => id > 3)!;
+    expect(layout(created)).toEqual(['Tab 21']);
+  });
+
+  it('opens a private window for private tabs', async () => {
+    const { fake, failures, newWindows } = await write(() => [
+      ...pick(0, 1, 2, 3, 4, 5, 6, 7),
+      '# Private',
+      BUFFER[9]!,
+    ]);
+    expect(failures).toEqual([]);
+    expect(newWindows).toBe(1);
+    expect(fake.all.has(3)).toBe(false);
+    const [id, created] = [...fake.all].find(([wid]) => wid > 3)!;
+    expect(layout(created)).toEqual(['Tab 31']);
+    expect(fake.incognito.has(id)).toBe(true);
   });
 });

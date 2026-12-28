@@ -25,9 +25,10 @@ interface Wanted {
  * Carry out a plan, as computed against `base`, in the window `windowId` or, for a buffer of
  * all windows, in each window of the plan.
  *
- * Tabs are duplicated and new windows opened first, then the other tabs are opened, before
- * any are closed, so a window never runs out of tabs midway; then tabs with a changed URL
- * load it; the manager's own tab, if it is to close, closes at the very end.
+ * Tabs are duplicated and the new tabs of existing windows opened first, then new windows
+ * open and get their new tabs, before any tab is closed, so a window never runs out of tabs
+ * midway; then tabs with a changed URL load it; the manager's own tab, if it is to close,
+ * closes at the very end.
  * In each window, tabs from other windows are moved in; Chrome adjusts groups when tabs
  * move across them, so ungroup, move and group run in rounds until the window matches the
  * plan. Group properties are only sent when they differ from `base`.
@@ -73,6 +74,18 @@ export async function applyPlan(
     wanted.push(w);
   }
 
+  const openTabs = async () => {
+    for (const w of wanted) {
+      const wid = windowIds.get(w.window);
+      if (w.url === undefined || wid === undefined) continue;
+      const url = w.url;
+      w.id = (await attempt(`Open ${url}`, () => api.create({ windowId: wid, url, active: false })))?.id;
+      w.url = undefined;
+    }
+  };
+  // Before a new window takes a window's last tab, which would close that window.
+  await openTabs();
+
   // A new window opens with its first existing or duplicated tab, else with its first URL.
   let newWindows = 0;
   for (const w of p.windows) {
@@ -81,7 +94,10 @@ export async function applyPlan(
     const first = mine.find((x) => x.id !== undefined) ?? mine[0];
     if (!first) continue;
     const created = await attempt('Open a new window', () =>
-      api.createWindow(first.id !== undefined ? { tabId: first.id } : { url: first.url! }),
+      api.createWindow({
+        ...(first.id !== undefined ? { tabId: first.id } : { url: first.url! }),
+        incognito: w.incognito,
+      }),
     );
     if (created?.id === undefined) continue;
     newWindows++;
@@ -91,14 +107,7 @@ export async function applyPlan(
       first.url = undefined;
     }
   }
-
-  for (const w of wanted) {
-    const wid = windowIds.get(w.window);
-    if (w.url === undefined || wid === undefined) continue;
-    const url = w.url;
-    w.id = (await attempt(`Open ${url}`, () => api.create({ windowId: wid, url, active: false })))?.id;
-    w.url = undefined;
-  }
+  await openTabs();
 
   // Close after opening, so a window never runs out of tabs, and before arranging, so
   // closing tabs do not sit inside groups. Only tabs that still exist: one missing id
@@ -127,7 +136,9 @@ export async function applyPlan(
     let wid = windowIds.get(w.key);
     // Moving its last tab to another window, earlier in this loop, closed it: open it again.
     if (wid === undefined || (await api.query(wid)).length === 0) {
-      const created = await attempt('Open a new window', () => api.createWindow({ tabId: targets[0]!.id }));
+      const created = await attempt('Open a new window', () =>
+        api.createWindow({ tabId: targets[0]!.id, incognito: w.incognito }),
+      );
       if (created?.id === undefined) continue;
       newWindows++;
       wid = created.id;

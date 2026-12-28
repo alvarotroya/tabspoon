@@ -58,7 +58,7 @@ Amazon cart               https://amazon.com/cart
 
 ### All windows
 
-`:e windows` (or `:e all`) shows every normal window in the same tab buffer; `:e tabs` goes back to the editor's window. Both refuse with unsaved changes unless `!` is added. Each window starts with a header line, `/w8 # Window 2 (current)`, numbered in the order the windows were opened (by id), marked `current` for the editor's window and `private` for an incognito one. The lines under a header, up to the next one, are that window's tabs and groups, in the format above; a group never spans two windows.
+`:e windows` shows every normal window in the same tab buffer; `:e tabs` goes back to the editor's window. Both refuse with unsaved changes unless `!` is added. Each window starts with a header line, `/w8 # Window 2 (current)`, numbered in the order the windows were opened (by id), marked `current` for the editor's window and `private` for an incognito one. The lines under a header, up to the next one, are that window's tabs and groups, in the format above; a group never spans two windows.
 
 ```
 # Window 1 (current)
@@ -71,7 +71,7 @@ Amazon cart               https://amazon.com/cart
 
 - Search, `:s`, `:g`, `:sort` and `:dedup` see every window. `:sort` and `:groupby` stop at window headers, so no tab changes window. `Enter` switches to the tab and focuses its window. `za` on a window header folds the window.
 - A line whose text starts with one `#` (not `##`) is a window header. One typed without a hidden ID, or a pasted copy of an existing one, is a new window.
-- Window headers also work in the single-window buffer: lines under a new `#` header go to a new window (Vimium's `W`).
+- Window headers work only here: in the single-window buffer a `#` line is an error. To move tabs to a new window (Vimium's `W`), put their lines under a new `#` header in `:e windows`.
 - The window order in the buffer has no effect; windows cannot be reordered or renamed. An edited header text is ignored, like an edited title.
 - The buffer re-renders when any window's tabs change and when windows open or close.
 
@@ -96,7 +96,7 @@ Amazon cart               https://amazon.com/cart
 | Move a group header and its tabs under another window's header | Move the tabs and recreate the group there |
 | Add a new `#` header with tab lines under it | Open a window with those tabs |
 | Delete a window header | Its tabs join the window above, or it is an error if there is none |
-| Delete a window's header and all its lines, or move all its tabs away | Close the window |
+| Delete a window's header and all its lines, or move all its tabs away | Close the window (unless it holds the editor tab) |
 
 How a tab line is read: it is first compared with how it was rendered, and an unchanged line needs no checks (so a tab with an odd URL, such as `data:`, never blocks a write). Otherwise it is split at its last tab character. A line with an ID and no URL field keeps its URL, unless its whole text is now a URL. A pasted copy of a line duplicates the tab, or opens its URL if that was edited. A changed title is ignored: the line shows a note, the dialog lists it under "Ignored", and the title is restored after writing (also when nothing else changed).
 
@@ -164,7 +164,7 @@ The extension watches tab events. When the buffer has no unsaved changes, it is 
 
 ## Applying a plan
 
-1. Duplicate tabs; open each new window with its first existing or duplicated tab (`windows.create` with `tabId`), else with its first URL; then open the other new tabs.
+1. Duplicate tabs and open the new tabs of existing windows; then open each new window with its first existing or duplicated tab (`windows.create` with `tabId`, private if the tab is), else with its first URL, and open its other new tabs. A window whose last tab goes to a new window thus keeps its new tabs and stays open.
 2. Close tabs (after opening, so the window never runs out of tabs; still-present ones only).
 3. Load new URLs in tabs whose URL was edited.
 4. For each window: move in its tabs from other windows (`tabs.move` with `windowId`), then ungroup, move and group in rounds until the window matches. Tabs are placed relative to each other, so tabs outside the plan keep their place. A window that closed because its last tab moved away earlier in this step is opened again from its first tab. A group whose tabs went to another window is created again there with its name and colour.

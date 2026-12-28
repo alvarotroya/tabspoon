@@ -45,7 +45,7 @@ export function defineVimCommands(app: EditorApp) {
     const arg = (p.argString ?? '').replace('!', '').trim();
     if (arg === '#') return alternate(app);
     if (/^tabs?$/i.test(arg)) return void switchTo(app, 'tabs', undefined, bang(p));
-    if (/^(?:windows?|all)$/i.test(arg)) return void switchTo(app, 'windows', undefined, bang(p));
+    if (/^windows$/i.test(arg)) return void switchTo(app, 'windows', undefined, bang(p));
     const m = /^(?:bookmarks?|bm)(?:\/(.*))?$/i.exec(arg);
     if (m) return void switchTo(app, 'bookmarks', m[1] ?? (app.active === 'bookmarks' ? '' : undefined), bang(p));
     if (arg) {

@@ -25,6 +25,8 @@ export interface TargetWindow {
   name: string;
   /** The header line; -1 for the window of a single-window buffer, which has none. */
   line: number;
+  /** Whether the window is private; a new one takes it from its first existing tab, else it is not. */
+  incognito?: boolean;
 }
 
 export interface TargetGroup {
@@ -93,6 +95,8 @@ export type RenderedFields = Pick<Rendered, 'titles' | 'urls' | 'windows'> & {
   bookmarkUrl?: (id: string) => string | undefined;
   /** Why the browser will not open a URL in a tab, or undefined when it will. */
   cannotOpen?: (url: string) => string | undefined;
+  /** The window holding the editor's own tab, which is not in the buffer: it stays open without other tabs. */
+  selfWindow?: number;
 };
 
 /** How the confirmation names an existing window. */
@@ -108,7 +112,7 @@ function windowName(base: WindowState, id: number): string {
  *
  * In a buffer of all windows each window has a header line, `# Window 2`, and the lines
  * under it are its tabs. A header without a hidden id, typed or a pasted copy, is a new
- * window. In a single-window buffer the lines above any header are the window's own.
+ * window. The single-window buffer has no headers: its lines are the window's tabs.
  */
 export function plan(
   base: WindowState,
@@ -136,15 +140,13 @@ export function plan(
   const windows: TargetWindow[] = [];
   const seenWindows = new Set<number>();
   const windowSizes = new Map<string, number>();
-  /** Whether each target window is private; a new one takes it from its first tab. */
-  const privateWindow = new Map<string, boolean>();
   const home = `w${base.windowId}`;
   let win: TargetWindow | undefined;
   const startWindow = (w: TargetWindow) => {
     win = w;
     windows.push(w);
     windowSizes.set(w.key, 0);
-    if (w.existingId !== undefined) privateWindow.set(w.key, baseWindows.get(w.existingId)!.incognito);
+    if (w.existingId !== undefined) w.incognito = baseWindows.get(w.existingId)!.incognito;
   };
   if (!base.windows) {
     seenWindows.add(base.windowId);
@@ -155,6 +157,10 @@ export function plan(
   for (const pl of lines) {
     if (pl.kind === 'blank') continue;
 
+    if (pl.kind === 'window' && !base.windows) {
+      errors.push({ line: pl.line, message: `"${pl.text}" is not a URL. Window headers work in :e windows` });
+      continue;
+    }
     if (pl.kind === 'window') {
       open = undefined;
       invalidHeader = false;
@@ -267,9 +273,8 @@ export function plan(
     const sourceId = tab.kind === 'existing' ? tab.tabId : tab.kind === 'duplicate' ? tab.sourceId : undefined;
     if (sourceId !== undefined) {
       const priv = sourceWindow(sourceId)?.incognito ?? false;
-      const want = privateWindow.get(target.key);
-      if (want === undefined) privateWindow.set(target.key, priv);
-      else if (want !== priv) {
+      if (target.incognito === undefined) target.incognito = priv;
+      else if (target.incognito !== priv) {
         errors.push({ line: pl.line, message: 'Tabs cannot move between private and normal windows' });
         continue;
       }
@@ -290,6 +295,7 @@ export function plan(
     if (w.existingId === undefined && windowSizes.get(w.key) === 0) {
       errors.push({ line: w.line, message: 'New window has no tabs. Put tab lines under it' });
     }
+    w.incognito ??= false;
   }
 
   const ordered = keepGroupsTogether(entries);
@@ -312,7 +318,7 @@ export function plan(
     warnings,
     ignored,
   };
-  result.changes = describe(base, baseTabs, baseGroups, result, groupSizes, windowSizes, current);
+  result.changes = describe(base, baseTabs, baseGroups, result, groupSizes, windowSizes, rendered.selfWindow, current);
   return { ok: true, plan: result };
 }
 
@@ -395,6 +401,7 @@ function describe(
   p: Plan,
   groupSizes: Map<string, number>,
   windowSizes: Map<string, number>,
+  selfWindow: number | undefined,
   current?: WindowState,
 ): Change[] {
   const changes: Change[] = [];
@@ -449,10 +456,14 @@ function describe(
       changes.push({ kind: 'create-window', name: w.name, size: windowSizes.get(w.key) ?? 0 });
     }
   }
-  // A window left without tabs closes. The single-window buffer warns about its own window instead.
+  // A window whose tabs all close or move away closes, unless it holds the editor's tab. The
+  // single-window buffer warns about its own window instead.
   if (base.windows) {
     for (const w of base.windows) {
-      if (!windowSizes.get(`w${w.id}`)) changes.push({ kind: 'close-window', name: windowName(base, w.id) });
+      const hadTabs = base.tabs.some((t) => windowOfTab(t, base) === w.id);
+      if (hadTabs && w.id !== selfWindow && !windowSizes.get(`w${w.id}`)) {
+        changes.push({ kind: 'close-window', name: windowName(base, w.id) });
+      }
     }
   }
 
