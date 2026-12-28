@@ -26,12 +26,12 @@ interface Wanted {
  * all windows, in each window of the plan.
  *
  * Tabs are duplicated and the new tabs of existing windows opened first, then new windows
- * open and get their new tabs, before any tab is closed, so a window never runs out of tabs
- * midway; then tabs with a changed URL load it; the manager's own tab, if it is to close,
- * closes at the very end.
- * In each window, tabs from other windows are moved in; Chrome adjusts groups when tabs
- * move across them, so ungroup, move and group run in rounds until the window matches the
- * plan. Group properties are only sent when they differ from `base`.
+ * open and get their new tabs, and tabs from other windows move in, before any tab is
+ * closed, so a window the plan keeps never runs out of tabs midway; then tabs with a changed
+ * URL load it; the manager's own tab, if it is to close, closes at the very end.
+ * Chrome adjusts groups when tabs move across them, so in each window ungroup, move and
+ * group run in rounds until the window matches the plan. Group properties are only sent
+ * when they differ from `base`.
  */
 export async function applyPlan(
   p: Plan,
@@ -109,25 +109,7 @@ export async function applyPlan(
   }
   await openTabs();
 
-  // Close after opening, so a window never runs out of tabs, and before arranging, so
-  // closing tabs do not sit inside groups. Only tabs that still exist: one missing id
-  // makes Chrome reject the whole batch.
-  const live = await liveTabs([...baseWindows, ...windowIds.values()], api);
-  const toClose = p.closeIds.filter((id) => id !== selfTabId && live.has(id));
-  if (toClose.length > 0) {
-    try {
-      await api.remove(toClose);
-    } catch {
-      for (const id of toClose) await attempt('Close tab', () => api.remove(id));
-    }
-  }
-  for (const n of p.navigate) {
-    if (live.has(n.tabId)) await attempt(`Load ${n.url}`, () => api.update(n.tabId, { url: n.url }));
-  }
-
-  const groupIds = new Map<string, number>();
-  for (const g of p.groups) if (g.existingId !== undefined) groupIds.set(g.key, g.existingId);
-
+  const placed: { w: (typeof p.windows)[number]; wid: number; targets: (Wanted & { id: number })[] }[] = [];
   for (const w of p.windows) {
     const mine = wanted.filter((x): x is Wanted & { id: number } => x.window === w.key && x.id !== undefined);
     const alive = await liveTabs([...baseWindows, ...windowIds.values()], api);
@@ -149,6 +131,29 @@ export async function applyPlan(
       if (!here.has(x.id))
         await attempt('Move tab to another window', () => api.move(x.id, { windowId: wid, index: -1 }));
     }
+    placed.push({ w, wid, targets });
+  }
+
+  // Close after opening and moving in, so a window the plan keeps never runs out of tabs,
+  // and before arranging, so closing tabs do not sit inside groups. Only tabs that still
+  // exist: one missing id makes Chrome reject the whole batch.
+  const live = await liveTabs([...baseWindows, ...windowIds.values()], api);
+  const toClose = p.closeIds.filter((id) => id !== selfTabId && live.has(id));
+  if (toClose.length > 0) {
+    try {
+      await api.remove(toClose);
+    } catch {
+      for (const id of toClose) await attempt('Close tab', () => api.remove(id));
+    }
+  }
+  for (const n of p.navigate) {
+    if (live.has(n.tabId)) await attempt(`Load ${n.url}`, () => api.update(n.tabId, { url: n.url }));
+  }
+
+  const groupIds = new Map<string, number>();
+  for (const g of p.groups) if (g.existingId !== undefined) groupIds.set(g.key, g.existingId);
+
+  for (const { w, wid, targets } of placed) {
     const groups = p.groups.filter((g) => g.window === w.key);
     await arrangeWindow(wid, targets, groups, groupIds, api, attempt, failures);
   }

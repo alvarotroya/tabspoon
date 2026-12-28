@@ -348,6 +348,17 @@ describe('applying a plan across windows', () => {
     ]);
   });
 
+  it('keeps a window whose own tabs close while a tab from another window moves in', async () => {
+    const { fake, failures, newWindows } = await write(() => pick(0, 2, 3, 4, 5, 1, 8, 9));
+    expect(failures).toEqual([]);
+    expect(newWindows).toBe(0);
+    expect(layouts(fake)).toEqual({
+      1: ['Tab 12 [Research]', 'Tab 13 [Research]'],
+      2: ['Tab 11'],
+      3: ['Tab 31'],
+    });
+  });
+
   it('closes a window with its tabs', async () => {
     const { fake, failures } = await write(() => pick(0, 1, 2, 3, 4, 8, 9));
     expect(failures).toEqual([]);

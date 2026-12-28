@@ -165,11 +165,12 @@ The extension watches tab events. When the buffer has no unsaved changes, it is 
 ## Applying a plan
 
 1. Duplicate tabs and open the new tabs of existing windows; then open each new window with its first existing or duplicated tab (`windows.create` with `tabId`, private if the tab is), else with its first URL, and open its other new tabs. A window whose last tab goes to a new window thus keeps its new tabs and stays open.
-2. Close tabs (after opening, so the window never runs out of tabs; still-present ones only).
-3. Load new URLs in tabs whose URL was edited.
-4. For each window: move in its tabs from other windows (`tabs.move` with `windowId`), then ungroup, move and group in rounds until the window matches. Tabs are placed relative to each other, so tabs outside the plan keep their place. A window that closed because its last tab moved away earlier in this step is opened again from its first tab. A group whose tabs went to another window is created again there with its name and colour.
-5. Update group names, colours and collapsed state, only where they differ from the rendered state.
-6. Re-activate each window's previously active tab, unless it closed or went to another window; give the focus back to the editor if a window was opened; close the manager's own tab last if its line was deleted.
+2. For each window: move in its tabs from other windows (`tabs.move` with `windowId`). A window that closed because its last tab moved away earlier in this step is opened again from its first tab.
+3. Close tabs (after opening and moving in, so a window the plan keeps never runs out of tabs; still-present ones only).
+4. Load new URLs in tabs whose URL was edited.
+5. For each window: ungroup, move and group in rounds until the window matches. Tabs are placed relative to each other, so tabs outside the plan keep their place. A group whose tabs went to another window is created again there with its name and colour.
+6. Update group names, colours and collapsed state, only where they differ from the rendered state.
+7. Re-activate each window's previously active tab, unless it closed or went to another window; give the focus back to the editor if a window was opened; close the manager's own tab last if its line was deleted.
 
 If every line is deleted, the dialog warns that the window closes; in the buffer of all windows, how many windows close.
 
