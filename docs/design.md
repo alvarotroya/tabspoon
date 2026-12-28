@@ -69,7 +69,7 @@ GitHub - foo/bar          https://github.com/foo/bar
 Amazon cart               https://amazon.com/cart
 ```
 
-- Search, `:s`, `:g`, `:sort` and `:dedup` see every window. `:sort` and `:groupby` stop at window headers, so no tab changes window. `Enter` switches to the tab and focuses its window. `za` on a window header folds the window.
+- Search, `:s`, `:g`, `:sort` and `:dedup` see every window. `:sort` and `:groupby` stop at window headers, so no tab changes window. `Enter` switches to the tab and focuses its window.
 - A line whose text starts with one `#` (not `##`) is a window header. One typed without a hidden ID, or a pasted copy of an existing one, is a new window.
 - Window headers work only here: in the single-window buffer a `#` line is an error. To move tabs to a new window (Vimium's `W`), put their lines under a new `#` header in `:e windows`.
 - The window order in the buffer has no effect; windows cannot be reordered or renamed. An edited header text is ignored, like an edited title.
@@ -171,7 +171,7 @@ The extension watches tab events. When the buffer has no unsaved changes, it is 
 5. Update group names, colours and collapsed state, only where they differ from the rendered state.
 6. Re-activate each window's previously active tab, unless it closed or went to another window; give the focus back to the editor if a window was opened; close the manager's own tab last if its line was deleted.
 
-If every line is deleted, the dialog warns that the window closes.
+If every line is deleted, the dialog warns that the window closes; in the buffer of all windows, how many windows close.
 
 ## Architecture
 

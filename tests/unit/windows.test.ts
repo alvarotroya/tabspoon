@@ -138,6 +138,22 @@ describe('buffer of all windows', () => {
     ]);
   });
 
+  it('does not close a window that closed meanwhile, or one that got a new tab meanwhile', () => {
+    const text = pick(0, 1, 2, 3, 4, 8, 9).join('\n');
+    const closed: WindowState = {
+      ...all,
+      windows: all.windows!.filter((w) => w.id !== 2),
+      tabs: all.tabs.filter((t) => t.windowId !== 2),
+    };
+    const r1 = planBuffer(all, render(all, { urls: false }), pick(...BUFFER.keys()).join('\n'), closed);
+    expect(r1.ok && r1.plan.changes.filter((c) => c.kind === 'close-window')).toEqual([]);
+
+    const opened: WindowState = { ...all, tabs: [...all.tabs, tab(23, { windowId: 2 })] };
+    const r2 = planBuffer(all, render(all, { urls: false }), text, opened);
+    expect(r2.ok && r2.plan.changes.filter((c) => c.kind === 'close-window')).toEqual([]);
+    expect(r2.ok && r2.plan.closeIds).toEqual([21, 22]);
+  });
+
   it('counts moves within each window, not across them', () => {
     const p = planned(pick(0, 1, 2, 3, 4, 5, 7, 6, 8, 9));
     expect(p.changes).toEqual([{ kind: 'move', title: 'Tab 22' }]);

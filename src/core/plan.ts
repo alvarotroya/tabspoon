@@ -457,12 +457,14 @@ function describe(
       changes.push({ kind: 'create-window', name: w.name, size: windowSizes.get(w.key) ?? 0 });
     }
   }
-  // A window whose tabs all close or move away closes, unless it holds the editor's tab. The
+  // A window whose tabs, as they are now, all close or move away closes, unless it holds the editor's tab. The
   // single-window buffer warns about its own window instead.
   if (base.windows) {
+    const now = current ?? base;
     for (const w of base.windows) {
-      const hadTabs = base.tabs.some((t) => windowOfTab(t, base) === w.id);
-      if (hadTabs && w.id !== selfWindow && !windowSizes.get(`w${w.id}`)) {
+      const tabsNow = now.tabs.filter((t) => windowOfTab(t, now) === w.id);
+      const emptied = tabsNow.length > 0 && tabsNow.every((t) => baseTabs.has(t.id));
+      if (emptied && w.id !== selfWindow && !windowSizes.get(`w${w.id}`)) {
         changes.push({ kind: 'close-window', name: windowName(base, w.id) });
       }
     }

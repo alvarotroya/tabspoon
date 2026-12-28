@@ -52,7 +52,14 @@ export function changeSections(p: Plan): Section[] {
     ],
   ];
   const warnings: string[] = [];
-  if (p.entries.length === 0) warnings.push('Every tab is closed, so the window closes too');
+  const closing = by('close-window').length;
+  if (p.entries.length === 0) {
+    warnings.push(
+      closing > 0
+        ? `Every tab is closed, so ${plural(closing, 'window')} ${closing === 1 ? 'closes' : 'close'}`
+        : 'Every tab is closed, so the window closes too',
+    );
+  }
   if (navigate.length >= MANY_PAGES)
     warnings.push(`${navigate.length} tabs load a new page at once. Unsaved input on those pages is lost`);
   else if (navigate.length > 0)

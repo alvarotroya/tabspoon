@@ -79,6 +79,21 @@ describe('confirmation dialog', () => {
 });
 
 describe('confirmation dialog across windows', () => {
+  it('warns how many windows close when every tab closes', () => {
+    const closeWindow = (name: string): Change => ({ kind: 'close-window', name });
+    const warning = (changes: Change[]) => changeSections(planOf(changes, { entries: [] }))[0];
+    expect(warning([closeWindow('Window 1'), closeWindow('Window 2')])).toEqual([
+      'Warning',
+      ['Every tab is closed, so 2 windows close'],
+      'warn',
+    ]);
+    expect(warning([closeWindow('Window 2')])).toEqual([
+      'Warning',
+      ['Every tab is closed, so 1 window closes'],
+      'warn',
+    ]);
+  });
+
   it('lists tabs moved to another window, and windows opened and closed', () => {
     const sections = changeSections(
       planOf([
