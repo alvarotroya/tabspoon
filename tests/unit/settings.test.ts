@@ -1,24 +1,39 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 
-// An in-memory chrome.storage.local whose reads and writes resolve on a later task, as Chrome's do.
-const store: Record<string, unknown> = {};
+// In-memory chrome.storage.local and .sync whose reads and writes resolve on a later task, as
+// Chrome's do. Sync refuses an item over 8192 bytes, as Chrome's QUOTA_BYTES_PER_ITEM does.
 const later = () => new Promise((r) => setTimeout(r, 1));
-(globalThis as { chrome?: unknown }).chrome = {
-  storage: {
-    local: {
-      get: async (key: string) => {
-        await later();
-        return { [key]: structuredClone(store[key]) };
-      },
-      set: async (items: Record<string, unknown>) => {
-        await later();
-        Object.assign(store, structuredClone(items));
-      },
+function area(limit?: number) {
+  const store: Record<string, unknown> = {};
+  return {
+    store,
+    get: async (key: string) => {
+      await later();
+      return { [key]: structuredClone(store[key]) };
     },
-  },
-};
+    set: async (items: Record<string, unknown>) => {
+      await later();
+      for (const [k, v] of Object.entries(items))
+        if (limit !== undefined && k.length + JSON.stringify(v).length > limit)
+          throw new Error('QUOTA_BYTES_PER_ITEM quota exceeded');
+      Object.assign(store, structuredClone(items));
+    },
+    remove: async (key: string) => {
+      await later();
+      delete store[key];
+    },
+  };
+}
+const local = area();
+const sync = area(8192);
+(globalThis as { chrome?: unknown }).chrome = { storage: { local, sync } };
 
-const { DEFAULTS, loadSettings, normalizeSettings, saveSettings } = await import('../../src/settings');
+const { DEFAULTS, loadSettings, normalizeSettings, readSettingsFile, saveSettings, settingsFile, settingsSyncProblem } =
+  await import('../../src/settings');
+
+beforeEach(() => {
+  for (const a of [local, sync]) for (const k of Object.keys(a.store)) delete a.store[k];
+});
 
 describe('normalizeSettings', () => {
   it('gives the defaults for nothing stored, or something that is not an object', () => {
@@ -74,7 +89,6 @@ describe('saveSettings', () => {
   });
 
   it('goes on after a failed save', async () => {
-    const local = (chrome.storage as unknown as { local: { set: (items: object) => Promise<void> } }).local;
     const set = local.set;
     local.set = async () => {
       throw new Error('quota');
@@ -83,5 +97,73 @@ describe('saveSettings', () => {
     local.set = set;
     await saveSettings({ openIn: 'popup' });
     expect((await loadSettings()).openIn).toBe('popup');
+  });
+});
+
+describe('settings in sync storage', () => {
+  it('saves to sync storage, with a copy in local storage', async () => {
+    await saveSettings({ theme: 'nord' });
+    expect(sync.store.settings).toMatchObject({ theme: 'nord' });
+    expect(local.store.settings).toMatchObject({ theme: 'nord' });
+    expect(settingsSyncProblem()).toBeUndefined();
+  });
+
+  it('reads settings synced from another device over the local copy', async () => {
+    local.store.settings = { ...DEFAULTS, theme: 'nord' };
+    sync.store.settings = { ...DEFAULTS, theme: 'dracula' };
+    expect((await loadSettings()).theme).toBe('dracula');
+  });
+
+  it('reads settings that an older version kept in local storage only, and moves them on the next save', async () => {
+    local.store.settings = { ...DEFAULTS, theme: 'nord', density: 'compact' };
+    expect((await loadSettings()).theme).toBe('nord');
+    await saveSettings({ confirm: 'simple' });
+    expect(sync.store.settings).toMatchObject({ theme: 'nord', density: 'compact', confirm: 'simple' });
+  });
+
+  it('keeps settings too large to sync on this device and says why', async () => {
+    sync.store.settings = { ...DEFAULTS, theme: 'dracula' };
+    const css = `/* ${'x'.repeat(9000)} */`;
+    await saveSettings({ customCss: css });
+    expect(settingsSyncProblem()).toMatch(/QUOTA/);
+    expect(sync.store.settings).toBeUndefined();
+    const loaded = await loadSettings();
+    expect(loaded.customCss).toBe(css);
+    expect(loaded.theme).toBe('dracula');
+    await saveSettings({ customCss: '' });
+    expect(settingsSyncProblem()).toBeUndefined();
+    expect(sync.store.settings).toMatchObject({ customCss: '', theme: 'dracula' });
+  });
+
+  it('uses local storage when sync storage cannot be read', async () => {
+    const get = sync.get;
+    sync.get = async () => {
+      throw new Error('sync is disabled');
+    };
+    local.store.settings = { ...DEFAULTS, theme: 'nord' };
+    expect((await loadSettings()).theme).toBe('nord');
+    sync.get = get;
+  });
+});
+
+describe('settings file', () => {
+  const mine = { ...DEFAULTS, theme: 'nord', customCss: 'a { color: red }', openIn: 'popup' as const, seenHelp: true };
+
+  it('round-trips the settings, except the first-run help flag', () => {
+    const text = settingsFile(mine);
+    expect(JSON.parse(text)).toMatchObject({ kind: 'tabspoon-settings', version: 1 });
+    expect(text).not.toContain('seenHelp');
+    expect(readSettingsFile(text, { ...DEFAULTS, seenHelp: false })).toEqual({ ...mine, seenHelp: false });
+  });
+
+  it('keeps fields the file lacks and checks the ones it has', () => {
+    const text = JSON.stringify({ kind: 'tabspoon-settings', version: 1, settings: { density: 'compact', theme: 42 } });
+    expect(readSettingsFile(text, mine)).toEqual({ ...mine, density: 'compact', theme: DEFAULTS.theme });
+  });
+
+  it('refuses a file that is not JSON or not a Tabspoon settings file', () => {
+    expect(readSettingsFile('not json', mine)).toMatch(/not JSON/);
+    expect(readSettingsFile('{"theme":"nord"}', mine)).toMatch(/not a Tabspoon settings file/);
+    expect(readSettingsFile('[]', mine)).toMatch(/not a Tabspoon settings file/);
   });
 });

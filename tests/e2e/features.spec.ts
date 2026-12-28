@@ -17,7 +17,7 @@ const lines = (page: Page) =>
   );
 
 async function storedSettings(sw: Worker): Promise<Settings> {
-  return sw.evaluate(async () => (await chrome.storage.local.get('settings')).settings as Settings);
+  return sw.evaluate(async () => (await chrome.storage.sync.get('settings')).settings as Settings);
 }
 
 async function activate(sw: Worker, title: string) {
@@ -135,6 +135,43 @@ test.describe('commands', () => {
     expect(await layout(sw)).toEqual(['Same', 'Other']);
   });
 
+  test(':sort recent puts the most recently used tabs first', async ({ sw, openTab, openManager }) => {
+    for (const t of ['Alpha', 'Beta', 'Gamma', 'Delta']) await openTab(t);
+    for (const t of ['Alpha', 'Gamma', 'Beta']) {
+      await activate(sw, t);
+      // lastAccessed counts in milliseconds; keep the activations apart.
+      await new Promise((r) => setTimeout(r, 20));
+    }
+    const page = await openManager();
+    await keys(page, ':sort recent<CR>');
+    await expect(page.locator('#message')).toContainText('Sorted by recent use');
+    expect((await lines(page)).slice(0, 3)).toEqual(['Beta', 'Gamma', 'Alpha']);
+    await write(page);
+    expect((await layout(sw)).slice(0, 3)).toEqual(['Beta', 'Gamma', 'Alpha']);
+  });
+
+  test(':closeleft, :closeright and :closeothers close tabs around the cursor, keeping pinned tabs', async ({
+    sw,
+    openTab,
+    openManager,
+  }) => {
+    for (const t of ['Pin', 'Alpha', 'Beta', 'Gamma', 'Delta']) await openTab(t);
+    await sw.evaluate(() =>
+      chrome.tabs.query({ title: 'Pin' }).then(([t]) => chrome.tabs.update(t!.id!, { pinned: true })),
+    );
+    const page = await openManager();
+    await keys(page, 'gg/Beta<CR>:closeleft<CR>');
+    // about:blank and Alpha; Pin stays.
+    await expect(page.locator('#message')).toContainText('2 tabs to close');
+    expect(await lines(page)).toEqual(['Pin', 'Beta', 'Gamma', 'Delta']);
+    await keys(page, ':closeright<CR>');
+    expect(await lines(page)).toEqual(['Pin', 'Beta']);
+    await keys(page, 'uu/Gamma<CR>:closeothers<CR>');
+    expect(await lines(page)).toEqual(['Pin', 'Gamma']);
+    await write(page);
+    expect(await layout(sw)).toEqual(['Pin', 'Gamma']);
+  });
+
   test('sorting keeps groups and pinned tabs in place', async ({ sw, openTab, openManager }) => {
     for (const t of ['zulu', 'yankee', 'b', 'a']) await openTab(t);
     await group(sw, ['b', 'a'], 'G');
@@ -182,7 +219,7 @@ test.describe('look', () => {
     await page.locator('input[name=viewTab][value=urls]').check();
     await page.locator('#css').fill(':root { --tb-max-width: 700px; }');
     await expect.poll(async () => (await storedSettings(sw)).customCss).toBe(':root { --tb-max-width: 700px; }');
-    const stored = await sw.evaluate(async () => (await chrome.storage.local.get('settings')).settings);
+    const stored = await sw.evaluate(async () => (await chrome.storage.sync.get('settings')).settings);
     expect(stored).toMatchObject({
       theme: 'gruvbox',
       openIn: 'popup',
@@ -191,6 +228,54 @@ test.describe('look', () => {
       showUrls: { tab: true, popup: false },
       showTitles: { tab: false, popup: true },
     });
+  });
+
+  test('settings kept in local storage by an older version still apply', async ({ sw, openManager }) => {
+    await sw.evaluate(async () => {
+      await chrome.storage.sync.remove('settings');
+      await chrome.storage.local.set({ settings: { seenHelp: true, theme: 'nord' } });
+    });
+    const page = await openManager();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'nord');
+    // The next save moves them to sync storage.
+    await keys(page, ':colo dracula<CR>');
+    await expect.poll(async () => (await storedSettings(sw))?.theme).toBe('dracula');
+  });
+
+  test('the options page exports the settings to a file and imports them back', async ({
+    context,
+    sw,
+    extensionId,
+  }) => {
+    await setSettings(sw, { theme: 'nord', density: 'compact' });
+    const page = await context.newPage();
+    await page.goto(`chrome-extension://${extensionId}/options.html`);
+    const download = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Export settings' }).click();
+    const file = await download;
+    expect(file.suggestedFilename()).toMatch(/^tabspoon-settings-\d{4}-\d{2}-\d{2}\.json$/);
+    const saved = JSON.parse(await (await file.createReadStream()).toArray().then((c) => Buffer.concat(c).toString()));
+    expect(saved).toMatchObject({ kind: 'tabspoon-settings', settings: { theme: 'nord', density: 'compact' } });
+
+    saved.settings.theme = 'dracula';
+    saved.settings.customCss = ':root { --tb-max-width: 640px; }';
+    await page.locator('#import-file').setInputFiles({
+      name: 'backup.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(saved)),
+    });
+    await expect(page.locator('#status')).toHaveText('Imported backup.json');
+    await expect(page.locator('input[name=theme][value=dracula]')).toBeChecked();
+    await expect(page.locator('#css')).toHaveValue(':root { --tb-max-width: 640px; }');
+    expect(await storedSettings(sw)).toMatchObject({ theme: 'dracula', density: 'compact', seenHelp: true });
+
+    await page.locator('#import-file').setInputFiles({
+      name: 'other.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from('{"theme":"nord"}'),
+    });
+    await expect(page.locator('#status')).toContainText('Not imported');
+    expect((await storedSettings(sw)).theme).toBe('dracula');
   });
 
   // #59: "Saved" showed only in the Custom CSS row, and the controls missed changes made in the editor.

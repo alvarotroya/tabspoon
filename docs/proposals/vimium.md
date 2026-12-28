@@ -1,6 +1,6 @@
 # Vimium and Tabspoon
 
-Status: assessment. Item 1 of [Features to port](#features-to-port), the buffer of all windows, is done (`:e windows`).
+Status: items 1, 3, 4 and 6 of [Features to port](#features-to-port) and the README section are done (item 1 is `:e windows`); the other items are open.
 
 Keep Vimium and Tabspoon as two extensions. Port the Vimium tab features that fit an editor: buffer edits or Ex commands that apply on `:w`.
 

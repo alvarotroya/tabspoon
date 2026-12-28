@@ -32,6 +32,7 @@ It is for people who use Vim keys and keep many tabs open. The idea comes from [
   - [Keys](#keys)
   - [Bookmark buffer](#bookmark-buffer)
   - [Settings and themes](#settings-and-themes)
+  - [Vimium](#vimium)
 - [FAQ](#faq)
 - [Privacy and permissions](#privacy-and-permissions)
 - [Contributing](#contributing)
@@ -168,7 +169,7 @@ Group colours: grey, blue, red, yellow, green, pink, purple, cyan, orange.
 - Windows cannot be renamed; edits to a window header's text are ignored. Tabs cannot move between private and normal windows.
 - If the window is rearranged in Chrome while you have unsaved edits, `:w` refuses (`W11`) so it does not undo those changes. `:e!` reloads; `:w!` applies only your edits.
 - Loading a new URL replaces the page in that tab. Unsaved form input on it is lost, and it cannot be undone from Tabspoon (the tab's back button still works).
-- `:sort`, `:groupby`, `:dedup` and `:cleanurls` only rewrite the buffer, so you can check or undo the result before `:w`. Sorting keeps tabs in their group and leaves pinned tabs at the top.
+- `:sort`, `:groupby`, `:dedup`, `:cleanurls` and the `:close…` commands only rewrite the buffer, so you can check or undo the result before `:w`. Sorting keeps tabs in their group and leaves pinned tabs at the top.
 
 </details>
 
@@ -182,9 +183,11 @@ Group colours: grey, blue, red, yellow, green, pink, purple, cyan, orange.
 | `:wa` | Apply the changes in both the tab and the bookmark buffer |
 | `:q` / `:q!` | Close; refused with unsaved changes / discard them and close |
 | `:e!` | Discard changes and reload |
-| `:sort`, `:sort!` | Sort by title, or in reverse. `:sort url` and `:sort domain` sort by those. With a range (`:'<,'>sort` from visual mode) only those lines |
+| `:sort`, `:sort!` | Sort by title, or in reverse. `:sort url` and `:sort domain` sort by those, `:sort recent` puts the most recently used tabs first. With a range (`:'<,'>sort` from visual mode) only those lines |
 | `:groupby domain` | Put ungrouped tabs that share a domain into one group per domain |
 | `:dedup` | Delete duplicate tab lines, keeping the pinned tab, else the active one, else the first. Works on a range |
+| `:closeleft`, `:closeright` | Delete the lines of the tabs above or below the cursor, so `:w` closes them. Pinned tabs stay |
+| `:closeothers` | Delete the lines of all tabs but the one under the cursor. Pinned tabs stay |
 | `:cleanurls` | Remove tracking parameters (`utm_*`, `fbclid`, `gclid`, …) from URLs. Works on a range |
 | `:m {address}`, `:t {address}` | Move or copy lines below an address (`0`, `N`, `.`, `$`, `+N`, `-N`). Copying a tab line duplicates the tab |
 | `:g/pattern/d`, `:v/pattern/d` | Close the tabs whose line matches, or all others |
@@ -257,6 +260,8 @@ Open the settings with `:options`, from `chrome://extensions` in Chrome, or from
 | Theme | System light/dark, Light, Dark, Tokyo Night, Tokyo Night Day, Catppuccin Mocha, Catppuccin Latte, Kanagawa Wave, Rosé Pine, Rosé Pine Dawn, Gruvbox Dark, Gruvbox Light, One Dark, Everforest Dark, Nightfox, Dracula, Nord, Solarized Dark, Solarized Light |
 | Custom CSS | Applied after the theme |
 
+Settings are kept in the browser's sync storage, so they follow you to your other devices when sync is on in Chrome or Firefox. A custom CSS longer than about 8 KB does not fit there; the settings page then says they are saved on this device only. **Export settings** and **Import settings** on the settings page save them to a JSON file and load them back.
+
 <details>
 <summary>Custom CSS</summary>
 
@@ -275,6 +280,18 @@ The variables are listed on the settings page and in [src/styles/themes.css](src
 Custom CSS cannot load anything from the network: fonts must be installed locally, and images must be `data:` URLs.
 
 </details>
+
+### Vimium
+
+Tabspoon and [Vimium](https://github.com/philc/vimium) work side by side and do not conflict. Vimium runs inside web pages, and browsers do not let it run on extension pages, so inside the editor only Tabspoon's keys are active. The <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd> shortcut belongs to the browser, so it also works on pages where Vimium cannot run, such as the new-tab page.
+
+To open the editor from a Vimium key, add a mapping in Vimium's options with its `createTab` command:
+
+```
+map ,t createTab chrome-extension://lbhfimphnpneehkdiepdjbfoihajlpej/manager.html
+```
+
+In Firefox the extension's address is different on each installation: take the `moz-extension://…` address of an open editor tab instead, so the mapping works on that machine only.
 
 ## FAQ
 
@@ -328,14 +345,14 @@ Firefox for Android is not supported: it has no bookmarks or tab groups.
 
 ## Privacy and permissions
 
-Tabspoon makes no network requests and collects no data. Tabs, bookmarks and settings stay in your browser. The full policy is in [PRIVACY.md](PRIVACY.md), also published at https://alvarotroya.github.io/tabspoon/privacy.html for the store listings.
+Tabspoon makes no network requests and collects no data. Tabs and bookmarks stay in your browser; settings sync to your other devices through the browser's own sync, when it is on. The full policy is in [PRIVACY.md](PRIVACY.md), also published at https://alvarotroya.github.io/tabspoon/privacy.html for the store listings.
 
 | Permission | Used for |
 |---|---|
 | `tabs` | Reading the titles, URLs and order of the tabs in the window you edit, or in all windows after `:e windows` |
 | `tabGroups` | Reading the names, colours and collapsed state of tab groups in those windows |
 | `favicon` (Chrome only) | Showing tab icons from the browser's own icon cache. Firefox has no such permission; there Tabspoon shows the icon Firefox already holds for each open tab |
-| `storage` | Settings, and a copy of deleted bookmarks for `:undowrite` |
+| `storage` | Settings (synced by the browser when its sync is on), and a copy of deleted bookmarks for `:undowrite` |
 | `bookmarks` (optional) | The bookmark buffer. Asked for the first time you run `:e bookmarks`; the tab editor works without it |
 
 There are no host permissions and no content scripts, so Tabspoon cannot read or change web pages.

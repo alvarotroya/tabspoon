@@ -91,6 +91,7 @@ export function lookup(app: EditorApp): Lookup {
       tab && {
         url: tab.url,
         pinned: tab.pinned,
+        lastAccessed: tab.lastAccessed,
         active: app.fromTabId !== undefined ? id === app.fromTabId : tab.active,
       }
     );

@@ -1,6 +1,6 @@
 import { Vim } from '@replit/codemirror-vim';
 import { viewOptions } from '../core/render';
-import { groupByDomain, moveLines, parseAddress, type SortKey } from '../core/transforms';
+import { closeTabs, groupByDomain, moveLines, parseAddress, type CloseSide, type SortKey } from '../core/transforms';
 import { loadSettings, saveSettings } from '../settings';
 import { SYSTEM_THEME, THEMES, themeById } from '../themes';
 import { alternate, switchTo } from './buffers';
@@ -62,10 +62,11 @@ export function defineVimCommands(app: EditorApp) {
   Vim.defineEx('sort', 'sor', (_cm, p) => {
     const args = (p.argString ?? '').replace('!', ' ').trim().toLowerCase();
     const key: SortKey | undefined =
-      args === '' ? 'title' : (['title', 'url', 'domain'] as const).find((k) => k === args);
-    if (!key) return showMessage(app, 'Usage: :sort[!] [title|url|domain]', 'error');
+      args === '' ? 'title' : (['title', 'url', 'domain', 'recent'] as const).find((k) => k === args);
+    if (!key) return showMessage(app, 'Usage: :sort[!] [title|url|domain|recent]', 'error');
     const [from, to] = range(p);
-    app.buffers[app.active].sort(from, to, key, bang(p));
+    if (key !== 'recent') return app.buffers[app.active].sort(from, to, key, bang(p));
+    if (!tabsOnly(':sort recent')) app.buffers.tabs.sort(from, to, key, bang(p));
   });
   Vim.defineEx('groupby', 'groupb', (_cm, p) => {
     if (tabsOnly(':groupby')) return;
@@ -81,6 +82,27 @@ export function defineVimCommands(app: EditorApp) {
       };
     });
   });
+  const closeSide = (side: CloseSide, name: string) => (cm: { getCursor(): { line: number } }) => {
+    if (tabsOnly(name)) return;
+    rewrite(app, (lines) => {
+      const at = cm.getCursor().line;
+      if (side === 'others' && /^\s*\/g\d+ /.test(lines[at] ?? '')) {
+        showMessage(app, `${name} needs the cursor on a tab line`, 'error');
+        return { lines, message: '' };
+      }
+      const r = closeTabs(lines, at, side, lookupTab);
+      const none = side === 'others' ? 'No other tabs' : `No tabs to the ${side}`;
+      return {
+        lines: r.lines,
+        message: r.removed
+          ? `${plural(r.removed, 'tab')} to close. :w to apply`
+          : `${none} to close (pinned tabs stay)`,
+      };
+    });
+  };
+  Vim.defineEx('closeleft', 'closel', closeSide('left', ':closeleft'));
+  Vim.defineEx('closeright', 'closer', closeSide('right', ':closeright'));
+  Vim.defineEx('closeothers', 'closeo', closeSide('others', ':closeothers'));
   Vim.defineEx('dedup', 'ded', (_cm, p) => {
     const [from, to] = range(p);
     app.buffers[app.active].dedup(from, to);

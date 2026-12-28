@@ -69,7 +69,7 @@ export class TabBuffer implements Buffer {
   sort(from: number, to: number | undefined, key: SortKey, reverse: boolean) {
     rewrite(this.app, (lines) => {
       const out = sortLines(lines, from, to ?? lines.length - 1, { key, reverse }, lookup(this.app));
-      const how = `by ${key}${reverse ? ', reversed' : ''}`;
+      const how = `by ${key === 'recent' ? 'recent use' : key}${reverse ? ', reversed' : ''}`;
       return {
         lines: out,
         message: out.some((l, i) => l !== lines[i]) ? `Sorted ${how}. :w to apply` : `Already sorted ${how}`,

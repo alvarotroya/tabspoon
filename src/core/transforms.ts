@@ -1,5 +1,5 @@
 /**
- * Buffer rewrites behind :sort, :groupby, :dedup, :cleanurls and the URL toggle. They only change text; as with any
+ * Buffer rewrites behind :sort, :groupby, :dedup, :cleanurls, :closeleft and the URL toggle. They only change text; as with any
  * other edit, nothing happens to the tabs until the buffer is written.
  */
 
@@ -16,6 +16,8 @@ export interface TabInfo {
   url: string;
   pinned: boolean;
   active: boolean;
+  /** When the tab was last active, in milliseconds since the epoch. */
+  lastAccessed?: number;
 }
 
 /** Looks up a tab by its id; new lines have no id. */
@@ -63,14 +65,15 @@ export function domainOf(url: string): string | undefined {
   }
 }
 
-export type SortKey = 'title' | 'url' | 'domain';
+export type SortKey = 'title' | 'url' | 'domain' | 'recent';
 
 const collator = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true });
 
 /**
  * Sort tab lines in `[from, to]` (0-based, inclusive). Headers, blank lines and pinned tabs
  * stay where they are; each run of tab lines with the same indentation between them is
- * sorted on its own, so tabs never change group.
+ * sorted on its own, so tabs never change group. `recent` puts the most recently used tab
+ * first; lines with no last-used time (new lines) go after the others, in either direction.
  */
 export function sortLines(
   lines: string[],
@@ -85,14 +88,29 @@ export function sortLines(
     const url = urlOf(l, lookup);
     return options.key === 'url' ? url.replace(/^https?:\/\/(www\.)?/, '') : `${domainOf(url) ?? '~'} ${l.title}`;
   };
+  const sign = options.reverse ? -1 : 1;
+  type Item = { l: Line; n: number; key: string; time?: number };
+  const compare =
+    options.key === 'recent'
+      ? (a: Item, b: Item) => {
+          if (a.time === undefined || b.time === undefined)
+            return (a.time === undefined ? 1 : 0) - (b.time === undefined ? 1 : 0);
+          return (b.time - a.time) * sign;
+        }
+      : (a: Item, b: Item) => collator.compare(a.key, b.key) * sign;
 
   let run: number[] = [];
   const flush = () => {
     if (run.length > 1) {
       const sorted = run
         .map((i) => split(out[i]!))
-        .map((l, n) => ({ l, n, key: keyOf(l) }))
-        .sort((a, b) => collator.compare(a.key, b.key) * (options.reverse ? -1 : 1) || a.n - b.n)
+        .map(
+          (l, n): Item =>
+            options.key === 'recent'
+              ? { l, n, key: '', time: l.id === undefined ? undefined : lookup(l.id)?.lastAccessed }
+              : { l, n, key: keyOf(l) },
+        )
+        .sort((a, b) => compare(a, b) || a.n - b.n)
         .map((x) => x.l.raw);
       run.forEach((i, n) => (out[i] = sorted[n]!));
     }
@@ -226,6 +244,43 @@ export function dedupLines(
     members.forEach((i) => i !== keep && drop.add(i));
   }
   return { lines: lines.filter((_, i) => !drop.has(i)), removed: drop.size };
+}
+
+export type CloseSide = 'left' | 'right' | 'others';
+
+/**
+ * :closeleft, :closeright and :closeothers. Delete the lines of the tabs above line `at`
+ * (to its left in the tab strip), below it, or both. Pinned tabs and new lines stay, and so
+ * does line `at`. A group header left with no lines under it is deleted too.
+ */
+export function closeTabs(
+  lines: string[],
+  at: number,
+  side: CloseSide,
+  lookup: Lookup,
+): { lines: string[]; removed: number } {
+  const parsed = lines.map(split);
+  const drop = new Set<number>();
+  parsed.forEach((l, i) => {
+    if (i === at || l.header || l.id === undefined || lookup(l.id)?.pinned) return;
+    if (side === 'left' && i > at) return;
+    if (side === 'right' && i < at) return;
+    drop.add(i);
+  });
+  if (drop.size === 0) return { lines, removed: 0 };
+  parsed.forEach((l, i) => {
+    if (!l.header || i === at) return;
+    let j = i + 1;
+    let members = 0;
+    let left = 0;
+    for (; j < parsed.length && parsed[j]!.indent !== '' && !parsed[j]!.header; j++) {
+      members++;
+      if (!drop.has(j)) left++;
+    }
+    if (members > 0 && left === 0) drop.add(i);
+  });
+  const removed = [...drop].filter((i) => !parsed[i]!.header).length;
+  return { lines: lines.filter((_, i) => !drop.has(i)), removed };
 }
 
 /** Titles and URLs as rendered, to tell edited fields from unedited ones. */

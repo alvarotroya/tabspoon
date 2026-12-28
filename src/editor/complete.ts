@@ -16,9 +16,12 @@ export const COMMANDS: [name: string, short: string, description: string][] = [
   ['bm', 'bm', 'Edit bookmarks; :bm folder roots the buffer at a folder'],
   ['undowrite', 'undow', 'Put back the bookmarks the last write deleted'],
   ['export', 'exp', 'Save bookmarks as an HTML file browsers can import'],
-  ['sort', 'sor', 'Sort tabs by title, url or domain (! reverses)'],
+  ['sort', 'sor', 'Sort tabs by title, url, domain or recent use (! reverses)'],
   ['groupby', 'groupb', 'Group ungrouped tabs that share a domain'],
   ['dedup', 'ded', 'Delete duplicate tabs'],
+  ['closeleft', 'closel', 'Close the tabs above the cursor (pinned tabs stay)'],
+  ['closeright', 'closer', 'Close the tabs below the cursor (pinned tabs stay)'],
+  ['closeothers', 'closeo', 'Close all tabs but the one under the cursor (pinned tabs stay)'],
   ['cleanurls', 'cleanu', 'Remove tracking parameters from URLs'],
   ['move', 'm', 'Move lines below an address: :m0, :m$, :m+2'],
   ['copy', 'co', 'Copy lines below an address; duplicates the tabs'],
@@ -61,6 +64,7 @@ const SORT_KEYS: Item[] = [
   { value: 'title', description: 'By title (default)' },
   { value: 'url', description: 'By URL' },
   { value: 'domain', description: 'By domain' },
+  { value: 'recent', description: 'Most recently used first (tab buffer)' },
 ];
 
 /** A line range before the command: `%`, `'<,'>`, `.,$`, `3,7`, `.+1`. */

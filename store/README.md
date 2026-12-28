@@ -66,7 +66,7 @@ Screenshot captions, in upload order (the first one is the listing's lead image)
 | `tabs` | Read tab titles and addresses to show them in the editor; close, move, open and duplicate tabs, and load an address the user typed into a tab, when the user confirms. |
 | `tabGroups` | Show, create, rename, recolour and collapse tab groups. |
 | `favicon` (Chrome only) | Show each tab's icon next to its title, from the browser's icon cache. |
-| `storage` | Save the user's settings (tab or popup, theme, custom CSS) and remember the popup window so the shortcut focuses it instead of opening a second one. Keep a copy of bookmarks the user deleted, so they can be restored. |
+| `storage` | Save the user's settings (tab or popup, theme, custom CSS), in sync storage so the browser's own sync can carry them to the user's other devices, and remember the popup window so the shortcut focuses it instead of opening a second one. Keep a copy of bookmarks the user deleted, so they can be restored. |
 | `bookmarks` (optional) | Show the user's bookmarks and folders in the editor; create, rename, move and delete them, and change their addresses, when the user confirms. Requested only when the user opens the bookmark editor. |
 
 No host permissions, no content scripts, no remote code.
@@ -83,7 +83,7 @@ Privacy practices tab:
 - Single purpose: Managing the tabs, tab groups and bookmarks of the browser with a keyboard-driven text editor.
 - Permission justifications: the table above, one field per permission. There is no host permission to justify.
 - Remote code: "No, I am not using remote code."
-- Data usage: tick none of the data types. Tabspoon reads tab titles, addresses and bookmarks only to show and change them on the user's device; nothing is collected, stored off the device or sent.
+- Data usage: tick none of the data types. Tabspoon reads tab titles, addresses and bookmarks only to show and change them on the user's device; nothing is collected or sent. Only the settings can reach the user's other devices, through the browser's own sync of extension storage.
 - Certify all three statements: no selling or transferring data to third parties outside the approved use cases, no use or transfer unrelated to the single purpose, and no use or transfer to determine creditworthiness or for lending.
 - Privacy policy URL: https://alvarotroya.github.io/tabspoon/privacy.html
 

@@ -3,6 +3,7 @@ import { TAB_LINES } from '../../src/core/ids';
 import {
   cleanUrl,
   cleanUrls,
+  closeTabs,
   dedupLines,
   domainOf,
   groupByDomain,
@@ -57,6 +58,76 @@ describe('sortLines', () => {
       '    /7 b',
       '/3 alpha',
     ]);
+  });
+});
+
+describe('sortLines by recent use', () => {
+  const used: Record<number, TabInfo> = {
+    1: { url: 'https://a/', pinned: true, active: false, lastAccessed: 50 },
+    2: { url: 'https://b/', pinned: false, active: false, lastAccessed: 10 },
+    3: { url: 'https://c/', pinned: false, active: false, lastAccessed: 30 },
+    4: { url: 'https://d/', pinned: false, active: true, lastAccessed: 20 },
+    5: { url: 'https://e/', pinned: false, active: false },
+    6: { url: 'https://f/', pinned: false, active: false, lastAccessed: 40 },
+    7: { url: 'https://g/', pinned: false, active: false, lastAccessed: 5 },
+  };
+  const recent = (lines: string[], reverse = false) =>
+    sortLines(lines, 0, lines.length - 1, { key: 'recent', reverse }, (id) => used[id]);
+
+  it('puts the most recently used tab first, keeping pinned tabs and groups', () => {
+    expect(recent(['/1 A', '/2 B', '/3 C', '/4 D', '## G (blue)', '    /7 G', '    /6 F'])).toEqual([
+      '/1 A',
+      '/3 C',
+      '/4 D',
+      '/2 B',
+      '## G (blue)',
+      '    /6 F',
+      '    /7 G',
+    ]);
+  });
+
+  it('reverses, with tabs of unknown use and new lines last either way', () => {
+    const lines = ['/5 E', 'example.com', '/2 B', '/3 C'];
+    expect(recent(lines)).toEqual(['/3 C', '/2 B', '/5 E', 'example.com']);
+    expect(recent(lines, true)).toEqual(['/2 B', '/3 C', '/5 E', 'example.com']);
+  });
+});
+
+describe('closeTabs', () => {
+  const buffer = ['/1 Mail', '/2 B', '## G (blue)', '    /3 A', '    /5 B2', '/4 News', 'example.com', '/6 Docs'];
+
+  it('closes the tabs above the cursor, keeping pinned tabs and new lines', () => {
+    const r = closeTabs(buffer, 5, 'left', lookup);
+    expect(r.lines).toEqual(['/1 Mail', '/4 News', 'example.com', '/6 Docs']);
+    expect(r.removed).toBe(3);
+  });
+
+  it('closes the tabs below the cursor', () => {
+    const r = closeTabs(buffer, 3, 'right', lookup);
+    expect(r.lines).toEqual(['/1 Mail', '/2 B', '## G (blue)', '    /3 A', 'example.com']);
+    expect(r.removed).toBe(3);
+  });
+
+  it('closes all other tabs, and a group header left empty', () => {
+    const r = closeTabs(buffer, 1, 'others', lookup);
+    expect(r.lines).toEqual(['/1 Mail', '/2 B', 'example.com']);
+    expect(r.removed).toBe(4);
+  });
+
+  it('keeps a group header that still has lines', () => {
+    expect(closeTabs(buffer, 4, 'left', lookup).lines).toEqual([
+      '/1 Mail',
+      '## G (blue)',
+      '    /5 B2',
+      '/4 News',
+      'example.com',
+      '/6 Docs',
+    ]);
+  });
+
+  it('changes nothing when no tab is on that side', () => {
+    expect(closeTabs(buffer, 0, 'left', lookup)).toEqual({ lines: buffer, removed: 0 });
+    expect(closeTabs(['/1 Mail', '/2 B'], 1, 'left', lookup).removed).toBe(0);
   });
 });
 

@@ -32,7 +32,7 @@ Chrome's global shortcuts take priority over page keys, and Vimium does not run 
 
 ## Settings and themes
 
-Stored in `chrome.storage.local`: open in tab or popup, theme, custom CSS, line spacing (comfortable or compact), which view is used (titles, URLs or both; separately for tab and popup; `gd` and `gD` change it), whether simple writes skip the confirmation, and whether the first-run help was shown. All colours and sizes are CSS variables (`--tb-*`, defined in `src/styles/themes.css`); themes set them per `data-theme` on the root element, and the custom CSS is a `<style>` element applied after the theme. Open editors and the options page update live when settings change, including changes made from the editor (`gd`, `gD`, `:colorscheme`).
+Stored in `chrome.storage.sync`, with a copy in `chrome.storage.local` that is read when sync holds none (older versions kept settings only there, and a save sync refuses, such as a custom CSS over the 8 KB item quota, removes the synced copy). The settings page says when a save was not synced, and exports and imports the settings as a JSON file (`{ "kind": "tabspoon-settings", "version": 1, "settings": … }`; fields the file lacks keep their value). The settings: open in tab or popup, theme, custom CSS, line spacing (comfortable or compact), which view is used (titles, URLs or both; separately for tab and popup; `gd` and `gD` change it), whether simple writes skip the confirmation, and whether the first-run help was shown. All colours and sizes are CSS variables (`--tb-*`, defined in `src/styles/themes.css`); themes set them per `data-theme` on the root element, and the custom CSS is a `<style>` element applied after the theme. Open editors and the options page update live when settings change, including changes made from the editor (`gd`, `gD`, `:colorscheme`).
 
 ## Buffer format
 
@@ -147,7 +147,8 @@ All of Vim's editing keys work through the CodeMirror Vim mode (counts, text obj
 
 These change only the text; the usual `:w` applies them. Each is one undo step.
 
-- `:sort[!] [title|url|domain]`: sorts runs of tab lines with the same indentation between headers, blank lines and pinned tabs, so no tab changes group. Case-insensitive, numbers in natural order. With a range, only those lines.
+- `:sort[!] [title|url|domain|recent]`: sorts runs of tab lines with the same indentation between headers, blank lines and pinned tabs, so no tab changes group. Case-insensitive, numbers in natural order. `recent` (tab buffer only) puts the most recently used tab first, from `tabs.lastAccessed`; new lines go last. With a range, only those lines.
+- `:closeleft`, `:closeright`, `:closeothers`: delete the lines of the unpinned tabs above the cursor line, below it, or both. New lines stay, and a group header left with no lines goes too. `:closeothers` refuses on a group header.
 - `:groupby domain`: ungrouped, unpinned tabs on http(s) pages are grouped by host (without `www.`). A domain needs two tabs, or a group of that name already in the buffer, which then gets the tabs. A new group is placed at its first tab; Chrome picks its colour.
 - `:dedup`: of tab lines whose URL (without fragment) repeats, keeps the pinned one, else the active one, else the first. With a range, only duplicates within it.
 
@@ -188,7 +189,7 @@ src/core/            pure TypeScript, unit tested, no browser APIs (enforced by 
   render.ts          window state -> buffer text
   parse.ts           buffer text -> lines with IDs, indentation, headers, errors
   plan.ts            (rendered state, parsed buffer) -> list of actions or errors
-  transforms.ts      buffer rewrites: :sort, :groupby, :dedup, :cleanurls, :m, :t, view switch
+  transforms.ts      buffer rewrites: :sort, :groupby, :dedup, :cleanurls, :close…, :m, :t, view switch
   bookmarks/         the same for the bookmark buffer
     types.ts         tree nodes, rendered buffer
     tree.ts          find nodes and folders, folder paths
@@ -227,7 +228,7 @@ src/editor/          the editor page: CodeMirror 6 + @replit/codemirror-vim
   undoGroups.ts      one insert, one undo step
   tabs/              TabBuffer and tab model, reload, view switching and decorations
   bookmarks/         BookmarkBuffer (the second buffer behind :e bookmarks) and decorations
-src/settings.ts      settings in chrome.storage.local
+src/settings.ts      settings in chrome.storage.sync (local copy), settings file
 src/themes.ts        themes
 entrypoints/         page HTML, CSS and startup code
   background.ts      shortcut, toolbar icon, popup window management
