@@ -88,8 +88,10 @@ Tabspoon is listed on the Chrome Web Store and Firefox Add-ons. Listing text, pe
 answers, reviewer notes and the upload checklist are in
 [store/README.md](store/README.md); screenshots and the promo tile are in
 `store/`. The privacy policy is served from GitHub Pages
-(`https://alvarotroya.github.io/tabspoon/privacy.html`). Uploads are done by
-hand from the release zips; publishing from CI is not set up.
+(`https://alvarotroya.github.io/tabspoon/privacy.html`). The release workflow
+submits the release zips to both stores once the `store` environment is
+approved (CONTRIBUTING.md, "Store publishing"); listing text and screenshots
+are still updated by hand.
 
 ## Repository settings (not in the code)
 

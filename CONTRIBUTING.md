@@ -155,6 +155,33 @@ gh attestation verify tabspoon-<version>-chrome.zip --repo alvarotroya/tabspoon
 
 To force a version, put `Release-As: X.Y.Z` in the body of a commit on `main`.
 
+### Store publishing
+
+After the upload, two jobs in the same run send the release zips to the stores: `publish-chrome` uploads the Chrome zip to the Chrome Web Store and submits it for review, and `publish-firefox` submits the Firefox zip to Firefox Add-ons (AMO) on the listed channel, with the sources zip for the reviewers. They send the zips that were built and attested, not a rebuild. The tools, `chrome-webstore-upload-cli` and `web-ext`, are development dependencies, so the lockfile pins them.
+
+Both jobs run in the GitHub environment `store`, which holds their secrets. A job whose secrets are not all set skips its steps with a notice and does not fail the release. Store review still happens after the submission; the jobs do not wait for it.
+
+One-time setup, by the owner:
+
+1. Chrome Web Store API credentials ([guide](https://github.com/fregante/chrome-webstore-upload-keys)):
+   1. In the [Google Cloud console](https://console.cloud.google.com/), create a project and enable the Chrome Web Store API.
+   2. Configure the OAuth consent screen (External) and publish the app to production. A refresh token of an app left in testing expires after 7 days.
+   3. Create an OAuth client ID of type "Web application" with the redirect URI `https://developers.google.com/oauthplayground`. Note its client ID and secret.
+   4. In the [OAuth 2.0 Playground](https://developers.google.com/oauthplayground), under the settings icon, tick "Use your own OAuth credentials" and enter the client ID and secret. Authorise the scope `https://www.googleapis.com/auth/chromewebstore` with the account that owns the listing, then exchange the authorisation code for tokens. Note the refresh token.
+   5. In the [Chrome Web Store developer dashboard](https://chrome.google.com/webstore/devconsole), note the publisher ID (Account page) and Tabspoon's item ID.
+2. AMO API key: at [addons.mozilla.org/developers/addon/api/key](https://addons.mozilla.org/developers/addon/api/key/), generate credentials. Note the JWT issuer and the JWT secret.
+3. The environment: Settings → Environments → New environment, named `store`. Add yourself under "Required reviewers" so each release waits for a one-click approval (leave "Prevent self-review" off), and under "Deployment branches and tags" allow only `main`.
+4. The secrets, each set in the environment. `gh` asks for the value, so it does not end up in the shell history:
+
+   ```bash
+   for name in CWS_CLIENT_ID CWS_CLIENT_SECRET CWS_REFRESH_TOKEN CWS_PUBLISHER_ID CWS_EXTENSION_ID \
+               AMO_JWT_ISSUER AMO_JWT_SECRET; do
+     gh secret set "$name" --env store
+   done
+   ```
+
+With required reviewers set, a release run stops before the store jobs until you approve the `store` deployment on the run's page (Review deployments). If a store job fails, fix the cause and re-run the failed jobs of that run, or upload the zips from the release by hand as described in [store/README.md](store/README.md).
+
 ## Pull requests
 
 1. Fork the repository and create a branch from `main`.

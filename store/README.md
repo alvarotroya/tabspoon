@@ -108,5 +108,8 @@ Notes to reviewer:
 ## Before each submission
 
 1. Merge the release PR and check that the release has the Chrome, Firefox and sources zips and `SHA256SUMS`.
+   The release workflow then submits the zips to both stores after you approve the `store` deployment
+   ([CONTRIBUTING.md](../CONTRIBUTING.md#store-publishing)). Upload them by hand as described above only if a
+   store job was skipped or failed.
 2. Run `pnpm media` if the UI changed, and upload the new screenshots.
 3. Check this file against the current features and permissions.
