@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/alvarotroya/tabspoon/compare/v0.3.3...v0.4.0) (2026-12-29)
+
+
+### Features
+
+* add an all-windows tab buffer with :e windows ([#87](https://github.com/alvarotroya/tabspoon/issues/87)) ([30a06a2](https://github.com/alvarotroya/tabspoon/commit/30a06a223dfc601628a2fa7153dc422e2ea0f680))
+
 ## [0.3.3](https://github.com/alvarotroya/tabspoon/compare/v0.3.2...v0.3.3) (2026-12-20)
 
 
