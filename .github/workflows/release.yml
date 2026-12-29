@@ -6,12 +6,13 @@ on:
 
 permissions: {}
 
-concurrency:
-  group: release
-  cancel-in-progress: false
-
 jobs:
   release-please:
+    # Per job, not per workflow: a store job waiting for approval must not hold back the
+    # next release-please run.
+    concurrency:
+      group: release
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -81,3 +82,107 @@ jobs:
           GH_REPO: ${{ github.repository }}
           TAG: ${{ needs.release-please.outputs.tag_name }}
         run: gh release upload "$TAG" assets/*.zip assets/SHA256SUMS --clobber
+
+  # The store jobs send the zips built and attested above, not a rebuild. They run in the
+  # `store` environment, which holds the secrets and can require an approval per release.
+  # Without the secrets they skip with a notice. CONTRIBUTING.md, "Store publishing", has the
+  # one-time setup.
+  publish-chrome:
+    needs: [release-please, upload]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: store
+    concurrency:
+      group: publish-chrome
+      cancel-in-progress: false
+    permissions:
+      contents: read
+    steps:
+      - id: secrets
+        name: Check the Chrome Web Store secrets
+        env:
+          CLIENT_ID: ${{ secrets.CWS_CLIENT_ID }}
+          CLIENT_SECRET: ${{ secrets.CWS_CLIENT_SECRET }}
+          REFRESH_TOKEN: ${{ secrets.CWS_REFRESH_TOKEN }}
+          EXTENSION_ID: ${{ secrets.CWS_EXTENSION_ID }}
+          PUBLISHER_ID: ${{ secrets.CWS_PUBLISHER_ID }}
+        run: |
+          if [ -n "$CLIENT_ID" ] && [ -n "$CLIENT_SECRET" ] && [ -n "$REFRESH_TOKEN" ] && [ -n "$EXTENSION_ID" ] && [ -n "$PUBLISHER_ID" ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice title=Chrome Web Store::Not published: the CWS_* secrets are not all set in the store environment."
+          fi
+      - if: steps.secrets.outputs.present == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.release-please.outputs.tag_name }}
+          persist-credentials: false
+      - if: steps.secrets.outputs.present == 'true'
+        uses: ./.github/actions/setup
+      - if: steps.secrets.outputs.present == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-assets
+          path: ${{ runner.temp }}/assets
+      - if: steps.secrets.outputs.present == 'true'
+        name: Upload and submit to the Chrome Web Store
+        env:
+          CLIENT_ID: ${{ secrets.CWS_CLIENT_ID }}
+          CLIENT_SECRET: ${{ secrets.CWS_CLIENT_SECRET }}
+          REFRESH_TOKEN: ${{ secrets.CWS_REFRESH_TOKEN }}
+          EXTENSION_ID: ${{ secrets.CWS_EXTENSION_ID }}
+          PUBLISHER_ID: ${{ secrets.CWS_PUBLISHER_ID }}
+          ASSETS: ${{ runner.temp }}/assets
+        run: pnpm exec chrome-webstore-upload --source "$(ls "$ASSETS"/*-chrome.zip)"
+
+  publish-firefox:
+    needs: [release-please, upload]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: store
+    concurrency:
+      group: publish-firefox
+      cancel-in-progress: false
+    permissions:
+      contents: read
+    steps:
+      - id: secrets
+        name: Check the AMO secrets
+        env:
+          WEB_EXT_API_KEY: ${{ secrets.AMO_JWT_ISSUER }}
+          WEB_EXT_API_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+        run: |
+          if [ -n "$WEB_EXT_API_KEY" ] && [ -n "$WEB_EXT_API_SECRET" ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice title=Firefox Add-ons::Not published: AMO_JWT_ISSUER and AMO_JWT_SECRET are not both set in the store environment."
+          fi
+      - if: steps.secrets.outputs.present == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.release-please.outputs.tag_name }}
+          persist-credentials: false
+      - if: steps.secrets.outputs.present == 'true'
+        uses: ./.github/actions/setup
+      - if: steps.secrets.outputs.present == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-assets
+          path: ${{ runner.temp }}/assets
+      # web-ext signs a directory, so the release zip is unpacked first. The code is bundled,
+      # so AMO gets the sources zip for review.
+      - if: steps.secrets.outputs.present == 'true'
+        name: Submit to Firefox Add-ons
+        env:
+          WEB_EXT_API_KEY: ${{ secrets.AMO_JWT_ISSUER }}
+          WEB_EXT_API_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+          ASSETS: ${{ runner.temp }}/assets
+          ADDON_DIR: ${{ runner.temp }}/firefox
+        run: |
+          unzip -q "$(ls "$ASSETS"/*-firefox.zip)" -d "$ADDON_DIR"
+          pnpm exec web-ext sign \
+            --channel listed \
+            --source-dir "$ADDON_DIR" \
+            --artifacts-dir "$RUNNER_TEMP/web-ext-artifacts" \
+            --upload-source-code "$(ls "$ASSETS"/*-sources.zip)" \
+            --approval-timeout 0
