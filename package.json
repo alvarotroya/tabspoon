@@ -31,8 +31,8 @@
     "postinstall": "wxt prepare"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.11",
-    "@playwright/test": "^1.66.0",
+    "@biomejs/biome": "2.6.12",
+    "@playwright/test": "^1.66.1",
     "@types/chrome": "^0.3.10",
     "@types/jsdom": "^30.0.0",
     "@types/node": "^26.6.12",
@@ -40,7 +40,7 @@
     "chrome-webstore-upload-cli": "^4.0.2",
     "fast-check": "^4.11.0",
     "jsdom": "^31.3.0",
-    "typescript": "^7.0.2",
+    "typescript": "^7.1.2",
     "vitest": "^5.1.2",
     "web-ext": "^10.10.0",
     "webdriverio": "^10.2.0",
