@@ -93,7 +93,7 @@ async function launch(videoDir?: string): Promise<{ context: BrowserContext; sw:
   );
   let [sw] = context.serviceWorkers();
   sw ??= await context.waitForEvent('serviceworker');
-  await sw.evaluate(() => chrome.storage.local.set({ settings: { seenHelp: true, theme: 'gruvbox' } }));
+  await sw.evaluate(() => chrome.storage.sync.set({ settings: { seenHelp: true, theme: 'gruvbox' } }));
   return { context, sw };
 }
 
@@ -140,8 +140,8 @@ async function openEditor(context: BrowserContext, sw: Worker): Promise<Page> {
 
 async function setTheme(sw: Worker, page: Page, theme: string) {
   await sw.evaluate(async (theme) => {
-    const current = (await chrome.storage.local.get('settings')).settings ?? {};
-    await chrome.storage.local.set({ settings: { ...current, theme } });
+    const current = (await chrome.storage.sync.get('settings')).settings ?? {};
+    await chrome.storage.sync.set({ settings: { ...current, theme } });
   }, theme);
   await page.waitForFunction((t) => document.documentElement.dataset.theme === t, theme);
   await page.waitForTimeout(200);

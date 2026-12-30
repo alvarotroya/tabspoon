@@ -60,6 +60,25 @@ test(':sort and :w reorder the tabs', async ({ driver }) => {
   expect(await driver.readTabs()).toEqual(ABC);
 });
 
+test(":sort recent orders by the browser's lastAccessed, and :closeothers closes the rest", async ({ driver }) => {
+  await driver.seedTabs(ABC);
+  await driver.openManager();
+  const used = await driver.run(
+    async (titles) =>
+      (await chrome.tabs.query({}))
+        .filter((t) => titles.includes(t.title ?? ''))
+        .sort((a, b) => (b.lastAccessed ?? 0) - (a.lastAccessed ?? 0))
+        .map((t) => t.title!),
+    ABC,
+  );
+  await driver.keys(':sort recent<CR>');
+  await expect.poll(() => lines(driver, ABC)).toEqual(used);
+  await driver.keys('gg/Beta<CR>:closeothers<CR>');
+  expect(await lines(driver, ABC)).toEqual(['Beta']);
+  await write(driver);
+  expect(await driver.readTabs()).toEqual(['Beta']);
+});
+
 test(':e bookmarks asks for nothing in the test build and writes new bookmarks', async ({ driver }) => {
   await driver.seedTabs(['Alpha']);
   await driver.openManager();

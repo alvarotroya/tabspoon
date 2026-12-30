@@ -11,9 +11,11 @@
     <main>
       <h1>Tabspoon settings</h1>
       <p class="muted">
-        Changes apply right away, including to open editors. Settings are kept on this device only, in the extension's
-        local storage (<code>storage.local</code>); they do not sync to other devices.
+        Changes apply right away, including to open editors. Settings are saved in the extension's sync storage
+        (<code>storage.sync</code>): when sync is on in your browser, they follow you to your other devices; otherwise
+        they stay on this device. The custom CSS stays on each device and does not sync.
       </p>
+      <p id="sync-note" class="muted" hidden></p>
 
       <section>
         <h2>Open the editor in</h2>
@@ -75,6 +77,19 @@
           <summary>Variables</summary>
           <table id="vars"></table>
         </details>
+      </section>
+
+      <section>
+        <h2>Backup</h2>
+        <p class="muted">
+          Save the settings to a JSON file, or load them from one. Loading replaces the settings the file has and keeps
+          the others.
+        </p>
+        <div class="row">
+          <button type="button" id="export" class="secondary">Export settings</button>
+          <button type="button" id="import" class="secondary">Import settings…</button>
+          <input type="file" id="import-file" accept=".json,application/json" hidden />
+        </div>
       </section>
     </main>
     <footer class="status-bar"><span id="status" role="status"></span></footer>

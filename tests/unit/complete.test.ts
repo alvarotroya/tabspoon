@@ -23,6 +23,9 @@ describe('completion on the : line', () => {
     expect(values('colo n')).toEqual(['nord', 'nightfox']);
     expect(complete('colo n', []).head).toBe('colo ');
     expect(values('sort! d')).toEqual(['domain']);
+    expect(values('sort r')).toEqual(['recent']);
+    expect(values('close')).toEqual(['closeleft', 'closeright', 'closeothers']);
+    expect(['closel', 'closer', 'closeo'].map(commandOf)).toEqual(['closeleft', 'closeright', 'closeothers']);
     expect(values('set nu rel')).toEqual(['relativenumber']);
     expect(complete('set nu rel', []).head).toBe('set nu ');
   });

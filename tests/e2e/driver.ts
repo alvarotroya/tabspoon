@@ -135,7 +135,7 @@ export async function chromiumDriver(site: string, build: Build): Promise<Driver
   const context = await launchChromium(build);
   let [sw] = context.serviceWorkers();
   sw ??= await context.waitForEvent('serviceworker');
-  await sw.evaluate(() => chrome.storage.local.set({ settings: { seenHelp: true } }));
+  await sw.evaluate(() => chrome.storage.sync.set({ settings: { seenHelp: true } }));
   const extensionId = sw.url().split('/')[2]!;
   let page: Page | undefined;
   const editor = () => {
@@ -202,7 +202,7 @@ export async function firefoxDriver(site: string, build: Build): Promise<Driver>
     const { handle: control } = await browser.createWindow('window');
     await browser.switchToWindow(control);
     await browser.url(`moz-extension://${ADDON_UUID}/options.html?e2e-control`);
-    await browser.execute(() => chrome.storage.local.set({ settings: { seenHelp: true } }));
+    await browser.execute(() => chrome.storage.sync.set({ settings: { seenHelp: true } }));
     const mainWindowId = await browser.execute(async () => {
       const own = (await chrome.windows.getCurrent()).id;
       const windows = await chrome.windows.getAll({ windowTypes: ['normal'] });

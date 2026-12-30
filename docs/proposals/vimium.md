@@ -1,6 +1,6 @@
 # Vimium and Tabspoon
 
-Status: assessment. Item 1 of [Features to port](#features-to-port), the buffer of all windows, is done (`:e windows`).
+Status: items 1, 3, 4 and 6 of [Features to port](#features-to-port) and the README section are done (item 1 is `:e windows`); the other items are open.
 
 Keep Vimium and Tabspoon as two extensions. Port the Vimium tab features that fit an editor: buffer edits or Ex commands that apply on `:w`.
 
@@ -43,11 +43,11 @@ The keys are the defaults from `background_scripts/commands.js`. The Tabspoon co
 | `t` | Open a new tab (any URL, position, window) | Has | Add a line with a URL. `:t` copies a line. |
 | `J` `K` `gT` `gt` | Previous or next tab | Has | `j` and `k` on lines, then `Enter` |
 | `g0` `g$` | First or last tab. `ng0` goes to tab N. | Has | `gg`, `G`, `NG`, then `Enter` |
-| `^` | Previous tab by recency | Port | Sort by `tabs.lastAccessed`. No recency tracker is necessary. |
+| `^` | Previous tab by recency | Has | `:sort recent` sorts by `tabs.lastAccessed`. |
 | `yt` | Duplicate tab | Has | `yyp`, then `:w` |
 | `x` | Close the tab, or N tabs with a count | Has | `dd`, `Ndd` |
 | `X` | Restore the last closed tab | Port | `sessions.restore`. Needs the `sessions` permission. |
-| (no key) | Close the tabs to the left, to the right, or all other tabs | Port | Ex commands that delete lines and keep pinned tabs |
+| (no key) | Close the tabs to the left, to the right, or all other tabs | Has | `:closeleft`, `:closeright`, `:closeothers`; pinned tabs stay |
 | `<a-p>` | Pin or unpin the tab | Maybe | [design.md](../design.md#non-goals-for-the-mvp) lists pinning as a non-goal. |
 | `<a-m>` | Mute the tab, all tabs or the other tabs | Maybe | Possible as a marker on the line |
 | `<<` `>>` | Move the tab left or right | Has | `ddp`, `:m` |
@@ -77,7 +77,7 @@ The keys are the defaults from `background_scripts/commands.js`. The Tabspoon co
 | (options) | Key mappings: `map`, `unmap`, `unmapAll`, options such as `count=` | Port | Tabspoon has fixed mappings. A saved mappings text, similar to a vimrc, is new. |
 | (options) | Exclusion rules for each site, with pass keys | No | Tabspoon runs on no site. |
 | (options) | Custom CSS for hints, Vomnibar and HUD | Has | Custom CSS and themes |
-| (options) | Settings sync, backup to a JSON file | Port | Tabspoon keeps its settings in `storage.local` only. |
+| (options) | Settings sync, backup to a JSON file | Has | Settings in `storage.sync` (custom CSS stays local); **Export settings** and **Import settings** on the settings page |
 
 ### The page
 

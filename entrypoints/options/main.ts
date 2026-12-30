@@ -4,7 +4,10 @@ import {
   applyLook,
   loadSettings,
   onSettingsChanged,
+  readSettingsFile,
   saveSettings,
+  settingsFile,
+  settingsSyncProblem,
   type ConfirmMode,
   type Density,
   type OpenIn,
@@ -43,7 +46,19 @@ const css = document.getElementById('css') as HTMLTextAreaElement;
 const status = document.getElementById('status')!;
 const themes = document.getElementById('themes')!;
 
+const syncNote = document.getElementById('sync-note')!;
+
+/** Say when the last save could not be synced, and stop saying it once one is. */
+function showSyncProblem() {
+  const problem = settingsSyncProblem();
+  syncNote.hidden = !problem;
+  syncNote.textContent = problem
+    ? `These settings are saved on this device only: sync storage refused the last change (${problem}).`
+    : '';
+}
+
 function say(text: string) {
+  showSyncProblem();
   status.textContent = text;
   setTimeout(() => {
     if (status.textContent === text) status.textContent = '';
@@ -184,6 +199,29 @@ async function main() {
     row.insertCell().append(code);
     row.insertCell().textContent = what;
   }
+  document.getElementById('export')!.addEventListener('click', async () => {
+    const blob = new Blob([settingsFile(await loadSettings())], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `tabspoon-settings-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+    say(`Saved ${a.download}`);
+  });
+  const file = document.getElementById('import-file') as HTMLInputElement;
+  document.getElementById('import')!.addEventListener('click', () => file.click());
+  file.addEventListener('change', async () => {
+    const chosen = file.files?.[0];
+    file.value = '';
+    if (!chosen) return;
+    const read = readSettingsFile(await chosen.text(), await loadSettings());
+    if (typeof read === 'string') return say(`Not imported: ${read}`);
+    const saved = await saveSettings(read);
+    css.value = saved.customCss;
+    applyLook({ ...saved, customCss: '' });
+    showChoices(saved);
+    say(`Imported ${chosen.name}`);
+  });
   // The editor changes settings too (gd, gD, :colorscheme); keep the controls in step.
   onSettingsChanged((s) => {
     applyLook({ ...s, customCss: '' });

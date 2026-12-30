@@ -13,6 +13,7 @@ export interface TabInfo {
   url?: string;
   pendingUrl?: string;
   favIconUrl?: string;
+  lastAccessed?: number;
 }
 
 export interface GroupInfo {

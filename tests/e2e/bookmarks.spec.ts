@@ -66,7 +66,7 @@ test.describe('bookmark buffer', () => {
     await openBookmarks(page);
     await keys(page, ':h<CR>');
     await expect(page.locator('#help h3', { hasText: 'Bookmarks' })).toBeVisible();
-    await expect(page.locator('#help .help-tabs-only')).toBeHidden();
+    for (const row of await page.locator('#help .help-tabs-only').all()) await expect(row).toBeHidden();
     await page.keyboard.press('q');
     await keys(page, ':e tabs<CR>:h<CR>');
     await expect(page.locator('#help h3', { hasText: 'Bookmarks' })).toBeHidden();

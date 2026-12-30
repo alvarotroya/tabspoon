@@ -94,7 +94,7 @@ export const test = base.extend<Fixtures, { serverPort: number }>({
     let [sw] = context.serviceWorkers();
     sw ??= await context.waitForEvent('serviceworker');
     // First-run help would cover the editor in every test.
-    await sw.evaluate(() => chrome.storage.local.set({ settings: { seenHelp: true } }));
+    await sw.evaluate(() => chrome.storage.sync.set({ settings: { seenHelp: true } }));
     await use(sw);
   },
   extensionId: async ({ sw }, use) => use(sw.url().split('/')[2]!),
@@ -180,10 +180,12 @@ export async function triggerShortcut(sw: Worker, fromTitle?: string) {
   }, fromTitle);
 }
 
+/** Stores settings as the extension does: custom CSS in local storage, the rest in sync storage. */
 export async function setSettings(sw: Worker, settings: Record<string, unknown>) {
-  await sw.evaluate(async (changes) => {
-    const current = (await chrome.storage.local.get('settings')).settings ?? {};
-    await chrome.storage.local.set({ settings: { ...current, ...changes } });
+  await sw.evaluate(async ({ customCss, ...changes }) => {
+    if (customCss !== undefined) await chrome.storage.local.set({ customCss });
+    const current = (await chrome.storage.sync.get('settings')).settings ?? {};
+    await chrome.storage.sync.set({ settings: { ...current, ...changes } });
   }, settings);
 }
 
